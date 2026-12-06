@@ -73,7 +73,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 - F3.1 Appliquer à chaque étudiant les frais définis en M0 : montant total de l'année, tranches et frais connexes, selon sa faculté et son auditoire.
 - F3.2 Importer les paiements transmis par l'institution financière via le service de contrôle.
 - F3.3 Rapprocher chaque paiement de l'étudiant concerné (matricule ou référence du reçu).
-- F3.4 Calculer pour chacun les tranches payées et le reste à payer, dans une devise de référence avec conversion au taux de change en vigueur (à confirmer).
+- F3.4 Calculer pour chacun les tranches payées et le reste à payer, en USD (devise de référence), chaque paiement en CDF étant converti au taux de la période du paiement.
 - F3.5 Signaler les écarts : paiement sans étudiant, reçu sans paiement, montant inattendu.
 
 ### M4. Espace personnel de l'étudiant
@@ -137,7 +137,7 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Faculté pilote.
 - Accès de chaque membre du personnel à sa propre fiche.
 - Matricules du personnel : un préfixe propre à chaque catégorie, défini par le super administrateur (le reste de la numérotation et le format des matricules étudiants restent à préciser). Les catégories du personnel ne sont plus à trancher : il les crée lui-même.
-- Taux de change : saisis à la main par le super administrateur, avec une période de validité (ils varient selon les périodes et les années). Reste à préciser la devise de référence du reste à payer et la règle d'application du taux (taux de la période du paiement ou taux en vigueur).
+- Taux de change : saisis à la main par le super administrateur, avec une période de validité (ils varient selon les périodes et les années). La devise de référence du reste à payer est le USD ; chaque paiement est converti au taux de la période de sa date.
 
 ## 10. Validation
 

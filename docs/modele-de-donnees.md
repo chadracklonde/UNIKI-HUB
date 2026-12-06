@@ -43,7 +43,7 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 | `recus` | paiement_id (facultatif), etudiant_id, fichier, statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
 | `imports_banque` | fichier, importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart |
 
-Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes, moins le total des paiements rapprochés, le tout converti dans une devise de référence au taux en vigueur (à confirmer).
+Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes, moins le total des paiements rapprochés, le tout exprimé en USD (devise de référence), chaque paiement en CDF étant converti au taux de la période de sa date de paiement.
 
 ## Paramétrage (M0)
 
@@ -60,5 +60,4 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 ## Règles à confirmer
 
 - Matricules du personnel : préfixe par catégorie (décidé) ; format complet et matricules des étudiants à préciser.
-- Taux de change saisis à la main par période (décidé) ; reste la devise de référence du reste à payer et la règle d'application (taux de la période du paiement ou taux en vigueur).
 - Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
