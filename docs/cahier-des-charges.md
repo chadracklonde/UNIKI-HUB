@@ -45,11 +45,11 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 ### M0. Paramétrage par le super administrateur
 
 - F0.1 Ajouter, modifier et désactiver les facultés (nom, sigle) et leurs départements.
-- F0.2 Ajouter les auditoires de chaque faculté (intitulé et niveau, à confirmer) et fixer leur ordre.
-- F0.3 Définir, pour chaque faculté et chaque année académique, le montant total des frais de l'année, avec la possibilité d'un montant propre à un auditoire (à confirmer).
+- F0.2 Ajouter les auditoires de chaque faculté (intitulé et niveau d'études) et fixer leur ordre.
+- F0.3 Définir, pour chaque faculté et chaque année académique, le montant total des frais de l'année, avec la possibilité d'un montant propre à un auditoire.
 - F0.4 Ajouter autant de tranches que nécessaire (numéro, montant, date limite) ; le total des tranches doit égaler le montant total.
-- F0.5 Ajouter des frais connexes (libellé, montant, obligatoire ou facultatif, faculté ou auditoire concerné).
-- F0.6 Gérer les années académiques, les services, les catégories du personnel, les comptes et les rôles.
+- F0.5 Ajouter des frais connexes (libellé, montant, devise, faculté ou auditoire concerné) ; ils sont obligatoires pour les étudiants concernés et ponctuels (payés une seule fois).
+- F0.6 Gérer les années académiques, les services, les catégories du personnel, les comptes et les rôles, ainsi que les devises (USD et CDF) et le taux de change.
 - F0.7 Toute modification se répercute dans les autres modules (fiches, reste à payer, tableau de bord) sans toucher au code ; les années passées gardent leurs montants d'origine.
 - F0.8 Fonctions réservées au super administrateur, chaque changement étant journalisé.
 
@@ -73,7 +73,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 - F3.1 Appliquer à chaque étudiant les frais définis en M0 : montant total de l'année, tranches et frais connexes, selon sa faculté et son auditoire.
 - F3.2 Importer les paiements transmis par l'institution financière via le service de contrôle.
 - F3.3 Rapprocher chaque paiement de l'étudiant concerné (matricule ou référence du reçu).
-- F3.4 Calculer pour chacun les tranches payées et le reste à payer.
+- F3.4 Calculer pour chacun les tranches payées et le reste à payer, dans une devise de référence avec conversion au taux de change en vigueur (à confirmer).
 - F3.5 Signaler les écarts : paiement sans étudiant, reçu sans paiement, montant inattendu.
 
 ### M4. Espace personnel de l'étudiant
@@ -137,7 +137,7 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Faculté pilote.
 - Accès de chaque membre du personnel à sa propre fiche.
 - Catégories exactes du personnel (scientifique, administratif, technique, autres) et règle de numérotation des matricules.
-- Sens exact d'« auditoire » (niveau d'études d'une faculté ou autre), montant des frais par faculté ou par auditoire, et règles des frais connexes.
+- Devise de référence pour le reste à payer, et règles de mise à jour du taux de change entre USD et CDF.
 
 ## 10. Validation
 

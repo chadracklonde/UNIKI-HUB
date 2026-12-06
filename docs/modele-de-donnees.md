@@ -8,7 +8,7 @@ Base MySQL. Les noms de tables sont au pluriel, en français sans accents. Toute
 | --- | --- |
 | `facultes` | nom, sigle, actif |
 | `departements` | faculte_id, nom |
-| `auditoires` | faculte_id, departement_id (facultatif), intitule, niveau, ordre, actif (à confirmer : un auditoire est un niveau d'études d'une faculté) |
+| `auditoires` | faculte_id, departement_id (facultatif), intitule, niveau, ordre, actif (un auditoire est un niveau d'études d'une faculté) |
 | `services` | nom, sigle, parent_id (service ou faculté de rattachement) |
 | `annees_academiques` | libelle (2026-2027), debut, fin, en_cours |
 
@@ -36,12 +36,13 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 | --- | --- |
 | `frais` | annee_academique_id, faculte_id, auditoire_id (facultatif : vide = tous les auditoires de la faculté), libelle, montant_total, devise |
 | `tranches` | frais_id, numero, libelle, montant, date_limite (la somme des tranches doit égaler `frais.montant_total`) |
-| `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise, obligatoire (oui ou non) |
+| `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise (obligatoires pour les étudiants concernés, payés une seule fois) |
+| `taux_change` | devise_source, devise_cible, taux, date_effet (géré par le super administrateur) |
 | `paiements` | etudiant_id, frais_id, tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque, source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart) |
 | `recus` | paiement_id (facultatif), etudiant_id, fichier, statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
 | `imports_banque` | fichier, importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart |
 
-Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes obligatoires, moins le total des paiements rapprochés.
+Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes, moins le total des paiements rapprochés, le tout converti dans une devise de référence au taux en vigueur (à confirmer).
 
 ## Paramétrage (M0)
 
@@ -58,7 +59,6 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 ## Règles à confirmer
 
 - Format des matricules des étudiants et du personnel.
-- Devise des frais (USD, CDF ou les deux).
+- Devise de référence pour le calcul du reste à payer (les frais existent en USD et en CDF) et règle de mise à jour du taux de change.
 - Catégories exactes du personnel.
 - Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
-- Sens exact d'« auditoire ».

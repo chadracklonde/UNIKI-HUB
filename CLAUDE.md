@@ -16,7 +16,7 @@ Laravel (PHP 8.2 ou plus) avec Filament pour l'administration, MySQL, Spatie Per
 
 1. Une branche Git par module, un module à la fois, dans cet ordre : M0 paramétrage, M1 étudiants, M2 personnel, M3 frais académiques, M5 tableau de bord, M4 espace étudiant. M6 (MCP) seulement après la version 1 et validation du Comité.
 2. Chaque module a ses tests automatiques ; ils doivent passer avant de proposer la fusion. Chadrack relit avant toute fusion dans `main`.
-3. Ne jamais inventer une règle métier : les points marqués « à confirmer » dans le cahier des charges (matricules, devise, catégories du personnel, sens d'« auditoire », niveau d'application des frais) sont à demander à Chadrack.
+3. Ne jamais inventer une règle métier : les points marqués « à confirmer » dans le cahier des charges (matricules, devise de référence et taux de change, catégories du personnel) sont à demander à Chadrack.
 4. Tout ce que le super administrateur paramètre (facultés, auditoires, frais, tranches, frais connexes) vit dans la base, jamais en dur dans le code. Les années passées gardent leurs montants d'origine.
 5. Sécurité : accès par rôle, journal de chaque modification, mots de passe chiffrés. Un étudiant ne voit que ses données.
 6. Jamais de vraies données d'étudiants ou de personnel dans le développement, les tests ou le dépôt : uniquement des données fictives. Ne jamais committer `.env`, clés, reçus ou exports réels.
