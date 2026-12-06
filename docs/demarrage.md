@@ -26,6 +26,6 @@ Ensuite, pousser le résultat sur GitHub. Les tables à créer sont décrites da
 
 ## Avant la mise en ligne sur LWS
 
-- Vérifier la version de PHP dans le panneau (8.2 ou plus) et l'accès SSH.
+- Version de PHP sur LWS : 8.5 (confirmé, suffisant). Reste à vérifier l'accès SSH (sinon, installer les dépendances sur l'ordinateur puis envoyer le dossier `vendor` avec le reste).
 - Pointer le domaine ou sous-domaine vers le dossier `public` de l'application.
 - Ne jamais publier le fichier `.env`.
