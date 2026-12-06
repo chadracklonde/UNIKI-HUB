@@ -6,9 +6,9 @@ Base MySQL. Les noms de tables sont au pluriel, en français sans accents. Toute
 
 | Table | Champs principaux |
 | --- | --- |
-| `facultes` | nom, sigle |
+| `facultes` | nom, sigle, actif |
 | `departements` | faculte_id, nom |
-| `promotions` | departement_id, intitule (ex. G1, L2), niveau |
+| `auditoires` | faculte_id, departement_id (facultatif), intitule, niveau, ordre, actif (à confirmer : un auditoire est un niveau d'études d'une faculté) |
 | `services` | nom, sigle, parent_id (service ou faculté de rattachement) |
 | `annees_academiques` | libelle (2026-2027), debut, fin, en_cours |
 
@@ -17,7 +17,7 @@ Base MySQL. Les noms de tables sont au pluriel, en français sans accents. Toute
 | Table | Champs principaux |
 | --- | --- |
 | `etudiants` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, lieu_naissance, province_origine, telephone, email, photo, statut (inscrit, non_reinscrit, abandon, diplome), user_id (compte de l'espace étudiant) |
-| `inscriptions` | etudiant_id, annee_academique_id, promotion_id, statut, date_inscription |
+| `inscriptions` | etudiant_id, annee_academique_id, auditoire_id, statut, date_inscription |
 
 Un étudiant a une inscription par année : cela donne l'historique du parcours.
 
@@ -26,7 +26,7 @@ Un étudiant a une inscription par année : cela donne l'historique du parcours.
 | Table | Champs principaux |
 | --- | --- |
 | `personnels` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, telephone, email, categorie (scientifique, administratif, technique, autre), grade, fonction, statut, date_entree, service_id, faculte_id, user_id |
-| `affectations_cours` | personnel_id, annee_academique_id, promotion_id, intitule_cours (à confirmer) |
+| `affectations_cours` | personnel_id, annee_academique_id, auditoire_id, intitule_cours (à confirmer) |
 
 Chaque service (et son chef) voit la liste de `personnels` où `service_id` correspond.
 
@@ -34,20 +34,25 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 
 | Table | Champs principaux |
 | --- | --- |
-| `frais` | annee_academique_id, faculte_id, promotion_id (facultatif), libelle, montant_total, devise |
-| `tranches` | frais_id, numero, montant, date_limite |
-| `paiements` | etudiant_id, frais_id, tranche_id (facultatif), montant, devise, date_paiement, reference_banque, source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart) |
+| `frais` | annee_academique_id, faculte_id, auditoire_id (facultatif : vide = tous les auditoires de la faculté), libelle, montant_total, devise |
+| `tranches` | frais_id, numero, libelle, montant, date_limite (la somme des tranches doit égaler `frais.montant_total`) |
+| `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise, obligatoire (oui ou non) |
+| `paiements` | etudiant_id, frais_id, tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque, source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart) |
 | `recus` | paiement_id (facultatif), etudiant_id, fichier, statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
 | `imports_banque` | fichier, importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart |
 
-Le reste à payer d'un étudiant se calcule : total des frais applicables moins total des paiements rapprochés.
+Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes obligatoires, moins le total des paiements rapprochés.
+
+## Paramétrage (M0)
+
+Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, années, services, catégories) est créé et modifié par le super administrateur depuis l'interface, sans toucher au code. Les années passées gardent leurs montants d'origine : on ne modifie pas un frais d'une année clôturée, on en crée un nouveau pour l'année suivante.
 
 ## Accès et sécurité
 
 | Table | Rôle |
 | --- | --- |
 | `users` | comptes (étudiants, personnel, administration) |
-| `roles`, `permissions`, `model_has_roles` (Spatie Permission) | comite, service_numerique, scolarite, controle_recus, chef_de_service, etudiant, personnel |
+| `roles`, `permissions`, `model_has_roles` (Spatie Permission) | super_admin, comite, service_numerique, scolarite, controle_recus, chef_de_service, etudiant, personnel |
 | `activity_log` (Spatie Activitylog) | qui, quand, quoi (avant et après) |
 
 ## Règles à confirmer
@@ -55,4 +60,5 @@ Le reste à payer d'un étudiant se calcule : total des frais applicables moins 
 - Format des matricules des étudiants et du personnel.
 - Devise des frais (USD, CDF ou les deux).
 - Catégories exactes du personnel.
-- Un frais s'applique-t-il par faculté, par promotion ou par étudiant ?
+- Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
+- Sens exact d'« auditoire ».

@@ -6,7 +6,7 @@
 
 Le Comité de gestion ne dispose pas aujourd'hui d'une vue fiable et immédiate des effectifs réels (étudiants et personnel) ni de l'état du paiement des frais académiques. Les informations sont dispersées, mises à jour à la main et difficiles à recouper.
 
-Cette plateforme unique portera le nom d'Uniki Hub et regroupera les cinq modules décrits plus bas. Objectifs du projet :
+Cette plateforme unique portera le nom d'Uniki Hub et regroupera les modules décrits plus bas. Objectifs du projet :
 
 - Disposer d'une **base de données unique** des étudiants et de tout le personnel de l'Université (scientifique et administratif).
 - Donner au Comité les **effectifs en temps réel** et un suivi des **frais académiques** (tranches payées, reste à payer).
@@ -25,8 +25,11 @@ Cette plateforme unique portera le nom d'Uniki Hub et regroupera les cinq module
 
 Hors périmètre de la version 1 (à confirmer) : notes et résultats, horaires de cours, bibliothèque, paie des agents.
 
+Le module M0 (paramétrage par le super administrateur) est transversal : tout ce qui y est défini se répercute dans les modules M1 à M5. Le module M6 (assistant et connexion MCP) est optionnel et prévu après la version 1.
+
 ## 3. Utilisateurs et rôles
 
+- **Super administrateur** : paramètre toute la plateforme (facultés, auditoires, frais, tranches, frais connexes, comptes et rôles) ; ses réglages se répercutent partout.
 - **Comité de gestion** : consultation du tableau de bord, exports.
 - **Service Numérique** : administration technique, comptes, sauvegardes.
 - **Secrétariats et scolarité** : saisie et mise à jour des fiches.
@@ -38,6 +41,17 @@ Hors périmètre de la version 1 (à confirmer) : notes et résultats, horaires 
 Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisée (qui, quand, quoi).
 
 ## 4. Exigences fonctionnelles
+
+### M0. Paramétrage par le super administrateur
+
+- F0.1 Ajouter, modifier et désactiver les facultés (nom, sigle) et leurs départements.
+- F0.2 Ajouter les auditoires de chaque faculté (intitulé et niveau, à confirmer) et fixer leur ordre.
+- F0.3 Définir, pour chaque faculté et chaque année académique, le montant total des frais de l'année, avec la possibilité d'un montant propre à un auditoire (à confirmer).
+- F0.4 Ajouter autant de tranches que nécessaire (numéro, montant, date limite) ; le total des tranches doit égaler le montant total.
+- F0.5 Ajouter des frais connexes (libellé, montant, obligatoire ou facultatif, faculté ou auditoire concerné).
+- F0.6 Gérer les années académiques, les services, les catégories du personnel, les comptes et les rôles.
+- F0.7 Toute modification se répercute dans les autres modules (fiches, reste à payer, tableau de bord) sans toucher au code ; les années passées gardent leurs montants d'origine.
+- F0.8 Fonctions réservées au super administrateur, chaque changement étant journalisé.
 
 ### M1. Situation des étudiants
 
@@ -56,7 +70,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 
 ### M3. Frais académiques
 
-- F3.1 Définir par faculté et par année les frais et leurs tranches.
+- F3.1 Appliquer à chaque étudiant les frais définis en M0 : montant total de l'année, tranches et frais connexes, selon sa faculté et son auditoire.
 - F3.2 Importer les paiements transmis par l'institution financière via le service de contrôle.
 - F3.3 Rapprocher chaque paiement de l'étudiant concerné (matricule ou référence du reçu).
 - F3.4 Calculer pour chacun les tranches payées et le reste à payer.
@@ -76,10 +90,17 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 - F5.3 Évolution par année académique.
 - F5.4 Export Excel et PDF pour les réunions.
 
+### M6 (optionnel, après la version 1). Assistant et connexion MCP
+
+- F6.1 Serveur MCP en lecture seule exposant des données agrégées : effectifs et recouvrement par faculté.
+- F6.2 Un jeton d'accès par outil, chaque appel étant journalisé.
+- F6.3 Pas d'accès aux fiches individuelles sans décision du Comité.
+- F6.4 Mise en service seulement après la version 1 et la validation du Comité.
+
 ## 5. Données principales
 
 - Étudiant, Membre du personnel (scientifique ou administratif), Service, Faculté, Département, Promotion, Année académique.
-- Frais (par faculté et année), Tranche, Paiement, Reçu (fichier et statut de validation).
+- Auditoire, Frais (par faculté et année), Tranche, Frais connexe, Paiement, Reçu (fichier et statut de validation).
 - Utilisateur, Rôle, Journal des actions.
 
 Les données personnelles sont limitées à ce qui est nécessaire et protégées (voir section 6).
@@ -116,6 +137,7 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Faculté pilote.
 - Accès de chaque membre du personnel à sa propre fiche.
 - Catégories exactes du personnel (scientifique, administratif, technique, autres) et règle de numérotation des matricules.
+- Sens exact d'« auditoire » (niveau d'études d'une faculté ou autre), montant des frais par faculté ou par auditoire, et règles des frais connexes.
 
 ## 10. Validation
 
