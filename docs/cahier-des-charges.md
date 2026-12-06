@@ -136,8 +136,8 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Besoin d'un appui externe (développeur) ou réalisation par le service.
 - Faculté pilote.
 - Accès de chaque membre du personnel à sa propre fiche.
-- Règle de numérotation des matricules. Les catégories du personnel ne sont plus à trancher : le super administrateur les crée lui-même.
-- Devise de référence pour le reste à payer, et règles de mise à jour du taux de change entre USD et CDF.
+- Matricules du personnel : un préfixe propre à chaque catégorie, défini par le super administrateur (le reste de la numérotation et le format des matricules étudiants restent à préciser). Les catégories du personnel ne sont plus à trancher : il les crée lui-même.
+- Taux de change : saisis à la main par le super administrateur, avec une période de validité (ils varient selon les périodes et les années). Reste à préciser la devise de référence du reste à payer et la règle d'application du taux (taux de la période du paiement ou taux en vigueur).
 
 ## 10. Validation
 

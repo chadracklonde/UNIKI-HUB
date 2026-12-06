@@ -26,7 +26,7 @@ Un étudiant a une inscription par année : cela donne l'historique du parcours.
 | Table | Champs principaux |
 | --- | --- |
 | `personnels` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, telephone, email, categorie_personnel_id, grade, fonction, statut, date_entree, service_id, faculte_id, user_id |
-| `categories_personnel` | libelle, groupe (scientifique ou administratif, pour les statistiques), ordre, actif ; créées par le super administrateur |
+| `categories_personnel` | libelle, prefixe_matricule, groupe (scientifique ou administratif, pour les statistiques), ordre, actif ; créées par le super administrateur |
 | `affectations_cours` | personnel_id, annee_academique_id, auditoire_id, intitule_cours (à confirmer) |
 
 Chaque service (et son chef) voit la liste de `personnels` où `service_id` correspond.
@@ -38,7 +38,7 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 | `frais` | annee_academique_id, faculte_id, auditoire_id (facultatif : vide = tous les auditoires de la faculté), libelle, montant_total, devise |
 | `tranches` | frais_id, numero, libelle, montant, date_limite (la somme des tranches doit égaler `frais.montant_total`) |
 | `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise (obligatoires pour les étudiants concernés, payés une seule fois) |
-| `taux_change` | devise_source, devise_cible, taux, date_effet (géré par le super administrateur) |
+| `taux_change` | devise_source, devise_cible, taux, date_debut, date_fin (saisi à la main par le super administrateur ; un taux par période) |
 | `paiements` | etudiant_id, frais_id, tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque, source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart) |
 | `recus` | paiement_id (facultatif), etudiant_id, fichier, statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
 | `imports_banque` | fichier, importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart |
@@ -59,6 +59,6 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 
 ## Règles à confirmer
 
-- Format des matricules des étudiants et du personnel.
-- Devise de référence pour le calcul du reste à payer (les frais existent en USD et en CDF) et règle de mise à jour du taux de change.
+- Matricules du personnel : préfixe par catégorie (décidé) ; format complet et matricules des étudiants à préciser.
+- Taux de change saisis à la main par période (décidé) ; reste la devise de référence du reste à payer et la règle d'application (taux de la période du paiement ou taux en vigueur).
 - Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
