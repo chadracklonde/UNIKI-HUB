@@ -4,11 +4,11 @@
 
 ## 1. Contexte et objectifs
 
-Le Comité de gestion ne dispose pas aujourd'hui d'une vue fiable et immédiate des effectifs réels (étudiants, enseignants, agents) ni de l'état du paiement des frais académiques. Les informations sont dispersées, mises à jour à la main et difficiles à recouper.
+Le Comité de gestion ne dispose pas aujourd'hui d'une vue fiable et immédiate des effectifs réels (étudiants et personnel) ni de l'état du paiement des frais académiques. Les informations sont dispersées, mises à jour à la main et difficiles à recouper.
 
 Cette plateforme unique portera le nom d'Uniki Hub et regroupera les cinq modules décrits plus bas. Objectifs du projet :
 
-- Disposer d'une **base de données unique** des étudiants, des enseignants et des agents.
+- Disposer d'une **base de données unique** des étudiants et de tout le personnel de l'Université (scientifique et administratif).
 - Donner au Comité les **effectifs en temps réel** et un suivi des **frais académiques** (tranches payées, reste à payer).
 - Offrir à chaque étudiant un **espace personnel** pour consulter son statut et déposer les scans de ses reçus.
 - Faciliter le travail de l'institution financière partenaire et du service de validation des reçus, déjà en place.
@@ -18,7 +18,7 @@ Cette plateforme unique portera le nom d'Uniki Hub et regroupera les cinq module
 | Module | Contenu | Priorité |
 | --- | --- | --- |
 | M1. Situation des étudiants | Fiches, inscriptions, facultés et promotions, statut | Haute |
-| M2. Situation des enseignants et agents | Fiches, statut, affectation, charges | Haute |
+| M2. Situation du personnel | Personnel scientifique et administratif : fiches, matricule, statut, service | Haute |
 | M3. Frais académiques | Tranches, paiements, reste à payer, reçus | Haute |
 | M4. Espace personnel de l'étudiant | Connexion, consultation du statut, dépôt des reçus | Moyenne |
 | M5. Tableau de bord du Comité | Effectifs et recouvrement en temps réel, exports | Haute |
@@ -32,7 +32,8 @@ Hors périmètre de la version 1 (à confirmer) : notes et résultats, horaires 
 - **Secrétariats et scolarité** : saisie et mise à jour des fiches.
 - **Service de contrôle et de validation des reçus** : import des données financières, validation des reçus.
 - **Étudiant** : consultation de sa propre fiche, dépôt de ses reçus.
-- **Enseignant / agent** : consultation de sa propre fiche (à confirmer).
+- **Chef de service** : liste du personnel de son service (matricule, statut, fonction).
+- **Membre du personnel** (scientifique ou administratif) : consultation de sa propre fiche (à confirmer).
 
 Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisée (qui, quand, quoi).
 
@@ -46,12 +47,12 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 - F1.4 Rechercher et filtrer par faculté, promotion, statut, sexe, province d'origine.
 - F1.5 Conserver l'historique du parcours année après année.
 
-### M2. Situation des enseignants et agents
+### M2. Situation du personnel
 
-- F2.1 Fiche de l'enseignant ou de l'agent (identité, grade, statut, faculté ou service, date d'entrée).
-- F2.2 Distinguer enseignants permanents, visiteurs et personnel administratif.
-- F2.3 Affecter un enseignant à des cours et à des promotions (à confirmer).
-- F2.4 Liste des effectifs par faculté et par statut, exportable.
+- F2.1 Fiche de chaque membre du personnel (identité, matricule, catégorie, grade, statut, fonction, faculté ou service, date d'entrée).
+- F2.2 Distinguer le personnel scientifique (enseignants permanents, visiteurs, assistants, chercheurs) et le personnel administratif (autres catégories à confirmer).
+- F2.3 Rattacher chaque membre du personnel à son service ou à sa faculté, et affecter les enseignants à des cours et à des promotions (à confirmer).
+- F2.4 Liste du personnel de chaque service (matricule, statut, fonction), consultable par son chef de service et exportable ; liste générale pour le Comité.
 
 ### M3. Frais académiques
 
@@ -70,14 +71,14 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 
 ### M5. Tableau de bord du Comité
 
-- F5.1 Effectifs en temps réel : étudiants, enseignants, agents, par faculté et par statut.
+- F5.1 Effectifs en temps réel : étudiants, personnel scientifique, personnel administratif, par faculté, service et statut.
 - F5.2 Recouvrement des frais : montant attendu, perçu, reste, par faculté.
 - F5.3 Évolution par année académique.
 - F5.4 Export Excel et PDF pour les réunions.
 
 ## 5. Données principales
 
-- Étudiant, Enseignant ou agent, Faculté, Département, Promotion, Année académique.
+- Étudiant, Membre du personnel (scientifique ou administratif), Service, Faculté, Département, Promotion, Année académique.
 - Frais (par faculté et année), Tranche, Paiement, Reçu (fichier et statut de validation).
 - Utilisateur, Rôle, Journal des actions.
 
@@ -112,7 +113,8 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Rôle de Freddy Moussa et d'Emmanuel Njadi dans le projet.
 - Besoin d'un appui externe (développeur) ou réalisation par le service.
 - Faculté pilote.
-- Accès des enseignants à leur propre fiche.
+- Accès de chaque membre du personnel à sa propre fiche.
+- Catégories exactes du personnel (scientifique, administratif, technique, autres) et règle de numérotation des matricules.
 
 ## 10. Validation
 
