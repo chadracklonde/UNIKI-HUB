@@ -89,7 +89,8 @@ Les données personnelles sont limitées à ce qui est nécessaire et protégée
 - **Sécurité** : mots de passe chiffrés, accès par rôle, journal des actions, sauvegardes automatiques régulières, copie hors site.
 - **Confidentialité** : un étudiant ne voit que ses données ; les reçus ne sont accessibles qu'aux personnes autorisées.
 - **Connexion limitée** : pages légères ; fonctionnement dégradé acceptable en cas de coupure (à confirmer selon le mode d'hébergement).
-- **Hébergement** : en ligne, en local ou mixte (à trancher, voir section 9).
+- **Hébergement** : version 1 sur l'hébergement mutualisé LWS existant (formule Starter, 200 Go, 10 bases MySQL, valable jusqu'au 13-10-2029) ; un VPS sera à prévoir si la charge augmente (à confirmer).
+- **Technologie** : application web Laravel (PHP) avec Filament pour l'administration, base MySQL, extensions Spatie pour les rôles et le journal des actions. WordPress reste réservé au site public. À vérifier sur LWS : PHP 8.2 ou plus, accès SSH.
 - **Maintenance** : documentation, formation de l'équipe, code et données restant la propriété de l'Université.
 - **Langue** : interface en français.
 
@@ -108,7 +109,7 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 
 ## 9. Points à trancher par le Comité
 
-- Hébergement : en ligne, en local ou mixte.
+- Hébergement : valider l'hébergement mutualisé LWS pour la version 1, et le passage à un VPS si besoin.
 - Budget et ressources : voir le budget de l'année 2026-2027 en annexe (non encore fourni).
 - Rôle de Freddy Moussa et d'Emmanuel Njadi dans le projet.
 - Besoin d'un appui externe (développeur) ou réalisation par le service.
