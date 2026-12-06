@@ -49,7 +49,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 - F0.3 Définir, pour chaque faculté et chaque année académique, le montant total des frais de l'année, avec la possibilité d'un montant propre à un auditoire.
 - F0.4 Ajouter autant de tranches que nécessaire (numéro, montant, date limite) ; le total des tranches doit égaler le montant total.
 - F0.5 Ajouter des frais connexes (libellé, montant, devise, faculté ou auditoire concerné) ; ils sont obligatoires pour les étudiants concernés et ponctuels (payés une seule fois).
-- F0.6 Gérer les années académiques, les services, les catégories du personnel, les comptes et les rôles, ainsi que les devises (USD et CDF) et le taux de change.
+- F0.6 Gérer les années académiques, les services, les catégories du personnel (ajoutées, renommées ou désactivées librement, sans liste figée dans le code), les comptes et les rôles, ainsi que les devises (USD et CDF) et le taux de change.
 - F0.7 Toute modification se répercute dans les autres modules (fiches, reste à payer, tableau de bord) sans toucher au code ; les années passées gardent leurs montants d'origine.
 - F0.8 Fonctions réservées au super administrateur, chaque changement étant journalisé.
 
@@ -64,7 +64,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 ### M2. Situation du personnel
 
 - F2.1 Fiche de chaque membre du personnel (identité, matricule, catégorie, grade, statut, fonction, faculté ou service, date d'entrée).
-- F2.2 Distinguer le personnel scientifique (enseignants permanents, visiteurs, assistants, chercheurs) et le personnel administratif (autres catégories à confirmer).
+- F2.2 Distinguer le personnel scientifique (enseignants permanents, visiteurs, assistants, chercheurs) et le personnel administratif. Les catégories sont paramétrées par le super administrateur (F0.6) : il peut en ajouter à tout moment, et les listes, filtres et statistiques en tiennent compte automatiquement.
 - F2.3 Rattacher chaque membre du personnel à son service ou à sa faculté, et affecter les enseignants à des cours et à des promotions (à confirmer).
 - F2.4 Liste du personnel de chaque service (matricule, statut, fonction), consultable par son chef de service et exportable ; liste générale pour le Comité.
 
@@ -136,7 +136,7 @@ Mise en œuvre estimée à 10 à 12 mois, en trois phases (à confirmer) :
 - Besoin d'un appui externe (développeur) ou réalisation par le service.
 - Faculté pilote.
 - Accès de chaque membre du personnel à sa propre fiche.
-- Catégories exactes du personnel (scientifique, administratif, technique, autres) et règle de numérotation des matricules.
+- Règle de numérotation des matricules. Les catégories du personnel ne sont plus à trancher : le super administrateur les crée lui-même.
 - Devise de référence pour le reste à payer, et règles de mise à jour du taux de change entre USD et CDF.
 
 ## 10. Validation

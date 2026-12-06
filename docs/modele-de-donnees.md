@@ -25,7 +25,8 @@ Un étudiant a une inscription par année : cela donne l'historique du parcours.
 
 | Table | Champs principaux |
 | --- | --- |
-| `personnels` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, telephone, email, categorie (scientifique, administratif, technique, autre), grade, fonction, statut, date_entree, service_id, faculte_id, user_id |
+| `personnels` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, telephone, email, categorie_personnel_id, grade, fonction, statut, date_entree, service_id, faculte_id, user_id |
+| `categories_personnel` | libelle, groupe (scientifique ou administratif, pour les statistiques), ordre, actif ; créées par le super administrateur |
 | `affectations_cours` | personnel_id, annee_academique_id, auditoire_id, intitule_cours (à confirmer) |
 
 Chaque service (et son chef) voit la liste de `personnels` où `service_id` correspond.
@@ -60,5 +61,4 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 
 - Format des matricules des étudiants et du personnel.
 - Devise de référence pour le calcul du reste à payer (les frais existent en USD et en CDF) et règle de mise à jour du taux de change.
-- Catégories exactes du personnel.
 - Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
