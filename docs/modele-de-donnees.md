@@ -26,6 +26,7 @@ Un étudiant a une inscription par année : cela donne l'historique du parcours.
 | Table | Champs principaux |
 | --- | --- |
 | `personnels` | matricule (unique), nom, postnom, prenom, sexe, date_naissance, telephone, email, categorie_personnel_id, grade, fonction, statut, date_entree, service_id, faculte_id, user_id |
+| `statuts_personnel` | libelle (unique), ordre, actif ; valeurs créées par le super administrateur, aucune par défaut ; `personnels.statut_personnel_id` y renvoie |
 | `categories_personnel` | libelle, prefixe_matricule, groupe (scientifique ou administratif, pour les statistiques), ordre, actif ; créées par le super administrateur |
 | `affectations_cours` | personnel_id, annee_academique_id, auditoire_id, intitule_cours (à confirmer) |
 
