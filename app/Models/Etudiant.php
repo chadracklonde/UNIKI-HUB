@@ -42,6 +42,11 @@ class Etudiant extends Model
         return $this->hasOne(Inscription::class)->recentesDAbord();
     }
 
+    public function paiements(): HasMany
+    {
+        return $this->hasMany(Paiement::class)->orderByDesc('date_paiement')->orderByDesc('id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
