@@ -1,0 +1,49 @@
+@extends('etudiant.layout', ['avecMenu' => true])
+@section('titre', 'Déposer un reçu')
+@section('contenu')
+<h1>Déposer un reçu</h1>
+<p class="aide">Photographiez ou scannez votre reçu bancaire. Le service de contrôle le vérifiera ; vous suivrez son état dans « Paiements et reçus ».</p>
+
+@if ($errors->any())
+    <div class="erreur" role="alert">
+        <p><strong>Le reçu n'a pas été déposé :</strong></p>
+        @foreach ($errors->all() as $message)<p>{{ $message }}</p>@endforeach
+    </div>
+@endif
+
+<form class="carte" method="post" action="{{ route('etudiant.deposer.envoyer') }}" enctype="multipart/form-data" novalidate>
+    @csrf
+    <div class="champ">
+        <label for="fichier">Photo ou PDF du reçu <span class="aide">JPEG, PNG, WebP ou PDF, {{ $tailleMaxMo }} Mo au plus.</span></label>
+        <input type="file" id="fichier" name="fichier" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+    </div>
+    <div class="champ">
+        <label for="reference">Référence inscrite sur le reçu</label>
+        <input type="text" id="reference" name="reference" value="{{ old('reference') }}" maxlength="80" autocomplete="off" required>
+    </div>
+    <div class="deux">
+        <div class="champ">
+            <label for="montant">Montant du reçu</label>
+            <input type="text" inputmode="decimal" id="montant" name="montant" value="{{ old('montant') }}" autocomplete="off" required>
+        </div>
+        <div class="champ">
+            <label for="devise">Devise</label>
+            <select id="devise" name="devise" required>
+                @foreach ($devises as $code)<option value="{{ $code }}" @selected(old('devise') === $code)>{{ $code }}</option>@endforeach
+            </select>
+        </div>
+    </div>
+    <div class="champ">
+        <label for="date_recu">Date du reçu</label>
+        <input type="date" id="date_recu" name="date_recu" value="{{ old('date_recu') }}" max="{{ now()->toDateString() }}" required>
+    </div>
+    <div class="champ">
+        <label for="frais">Frais concerné <span class="aide">Facultatif : si vous ne savez pas, laissez « Je ne sais pas ».</span></label>
+        <select id="frais" name="frais">
+            <option value="">Je ne sais pas / plusieurs frais</option>
+            @foreach ($optionsFrais as $valeur => $libelle)<option value="{{ $valeur }}" @selected(old('frais') === $valeur)>{{ $libelle }}</option>@endforeach
+        </select>
+    </div>
+    <button class="bouton plein" type="submit">Envoyer le reçu</button>
+</form>
+@endsection

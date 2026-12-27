@@ -1,0 +1,61 @@
+# Espace étudiant (module M4)
+
+Pages légères (Blade, une seule feuille de style de 6 Ko, **aucun JavaScript**, aucune police ni image externe) sous `/etudiant`, pensées pour un téléphone et une connexion limitée. Hors de Filament : l'étudiant n'a **pas** accès au panneau `/admin`.
+
+| Page | Adresse | Contenu |
+| --- | --- | --- |
+| Connexion | `/etudiant/connexion` | matricule + mot de passe |
+| Ma fiche | `/etudiant` | identité (lecture seule), inscription actuelle, parcours |
+| Situation financière | `/etudiant/situation` | par année : frais, déjà payé, reste à payer (USD), tranches payées, frais connexes, messages en langage clair |
+| Paiements et reçus | `/etudiant/paiements` | paiements rapprochés (+ reçu officiel PDF), reçus déposés avec leur statut (en attente, validé, rejeté + motif) |
+| Déposer un reçu | `/etudiant/recus/deposer` | formulaire de dépôt |
+| Mot de passe | `/etudiant/mot-de-passe` | changement (obligatoire à la première connexion) |
+
+## Connexion (F4.1) : choix et sécurité
+
+- **Identifiant : le matricule** (insensible à la casse), avec le mot de passe. Pas l'e-mail : tous les étudiants n'en ont pas, et l'adresse e-mail technique du compte (`etudiant-<id>@etudiants.uniki-hub.invalid`) n'a aucun usage. Le matricule est l'identifiant que l'étudiant connaît déjà.
+- **Aucune fuite sur l'existence d'un compte** : matricule inconnu, fiche sans compte, mauvais mot de passe, compte étranger à l'espace étudiant donnent le même message (« Matricule ou mot de passe incorrect. ») et le même temps de réponse (vérification de hachage factice). Seul un étudiant qui donne le **bon** mot de passe d'un compte désactivé est informé que le compte est désactivé.
+- **Limitation des tentatives** : 5 échecs en 15 minutes par couple (matricule saisi, adresse IP), et 20 par adresse IP ; le blocage s'applique aussi aux matricules inexistants. Le changement de mot de passe est limité à 5 essais.
+- **CSRF** sur tous les formulaires (419 sans jeton), session régénérée à la connexion, pas de « se souvenir de moi » (téléphones partagés), pages jamais mises en cache (`no-store`), `X-Frame-Options: DENY`, `script-src 'none'` (aucun script autorisé).
+- **Mots de passe** hachés (bcrypt) ; jamais écrits dans le journal. *(Correction au passage : le journal des modifications de `users` enregistrait jusqu'ici l'empreinte du mot de passe ; elle est maintenant exclue.)*
+- **Journal** (`activity_log`, journal « espace_etudiant ») : connexion, échec de connexion sur un compte existant, blocage, déconnexion, changement de mot de passe, dépôt de reçu, téléchargement d'un reçu officiel, création et réinitialisation de compte (avec l'adresse IP quand elle est connue).
+- Comptes désactivés (`users.actif = false`) : connexion refusée, session coupée à la requête suivante. Fiche archivée : plus d'accès.
+
+## Comptes : création et réinitialisation par l'administration
+
+**Pas de réinitialisation par e-mail** (aucun service d'e-mail n'est prévu ; le cahier demande une réinitialisation « sécurisée », pas un envoi automatique). La première connexion et le « mot de passe oublié » passent par la scolarité :
+
+- **Super administrateur** : *Scolarité → Étudiants → Ouvrir la fiche → « Créer le compte de l'étudiant »* (ou « Réinitialiser le mot de passe »). Un mot de passe temporaire **aléatoire** (10 caractères, sans caractères ambigus) s'affiche **une seule fois** en haut de la page ; il n'est ni en base, ni en cache, ni en session, ni dans le journal. À remettre à l'étudiant en main propre. « Masquer » ou un rechargement l'efface.
+- **Service Numérique** (accès SSH) : `php artisan etudiants:compte MATRICULE` (même effet, mot de passe affiché une fois dans le terminal). *Le Service Numérique n'a pas accès au panneau (décision de M0) ; la ligne de commande est donc son outil.*
+- Un compte à la fois : **aucune création en masse**, aucun mot de passe par défaut. À sa première connexion, l'étudiant doit choisir un mot de passe (10 caractères au moins, lettres et chiffres, différent du temporaire et du matricule) ; les autres appareils connectés sont déconnectés.
+- Un compte lié à une fiche mais portant d'autres rôles (ex. administrateur) n'est jamais réinitialisé par cette action.
+
+## Isolation : « un étudiant ne voit que ses données »
+
+- Aucune route de l'espace ne prend d'identifiant d'étudiant, d'inscription ou de reçu ; l'étudiant est **déduit de la session** (`users.id → etudiants.user_id`) par le middleware `EspaceEtudiant`. Un paramètre d'URL ou de formulaire n'y change rien.
+- Le rôle `etudiant` + compte actif + fiche non archivée sont exigés ; sinon : message clair (« compte non rattaché à une fiche, contactez la scolarité »). Tous les autres rôles reçoivent 403 sur `/etudiant/*`, et l'étudiant 403 sur `/admin`.
+- **Reçu officiel PDF** (`/etudiant/paiements/{n}/recu-officiel`) : le paiement est cherché parmi les seuls paiements rapprochés et non annulés de l'étudiant connecté. Paiement d'un autre, inexistant, en écart, annulé ou sans étudiant : **la même réponse 404**.
+- **Fichier d'un reçu** (`/recus/{n}/fichier`, M3) : connexion obligatoire (un visiteur est renvoyé à la connexion étudiante, qu'il y ait un reçu ou non) ; pour un étudiant, reçu d'un autre et reçu inexistant donnent la même réponse 404 (pas d'énumération des identifiants) ; le personnel sans droit reçoit 403. Le fichier est servi avec `nosniff` et une politique qui interdit tout script.
+
+## Dépôt d'un reçu (F4.3)
+
+Champs : fichier, référence du reçu, montant, devise (devises actives), date du reçu (pas dans le futur), frais concerné (facultatif : une tranche ou un frais connexe de **sa dernière inscription**, vérifié côté serveur). Le reçu est créé **en attente**, toujours au nom de l'étudiant connecté (aucun champ « étudiant » dans le formulaire ; `statut`, `paiement_id`, etc. envoyés par un formulaire truqué sont ignorés). Il n'est **pas** rapproché ici : le service de contrôle le traite dans *Finances → Reçus*, et M3 le rattache automatiquement au paiement dont la référence correspond.
+
+- **Types acceptés** : JPEG, PNG, WebP et PDF, vérifiés sur le **contenu** du fichier (pas sur l'extension ni sur le type annoncé par le navigateur). Un nom en `.php` est refusé d'emblée. **Taille maximale : 5 Mo** (`DepotRecu::TAILLE_MAX_KO`) ; sur l'hébergement, `upload_max_filesize` et `post_max_size` doivent être au moins à 6 Mo.
+- **Stockage** : disque privé (`storage/app/private/recus/<étudiant>/<40 caractères aléatoires>.<jpg|png|webp|pdf>`), l'extension venant du type réel ; jamais dans `public/`.
+- **Images réduites avec GD** : côté le plus long ramené à 1 600 px, ré-encodées en JPEG (qualité 80, fond blanc, orientation des photos de téléphone appliquée). Cela supprime aussi les métadonnées (position GPS). Les photos de plus de 16 millions de pixels ne sont pas décodées (mémoire de l'hébergement mutualisé) : elles sont conservées telles quelles. Les PDF sont conservés tels quels.
+- **Double envoi** : refus du même fichier (empreinte SHA-256) ou de la même référence (sans tenir compte de la casse) parmi les reçus **non rejetés** ; un reçu rejeté peut être redéposé corrigé. Si la référence appartient à un autre étudiant, le message ne dit pas à qui. Verrou sur la fiche contre le double clic. Limite : 12 dépôts par heure et par étudiant.
+
+## Reçu officiel PDF (F4.4)
+
+Pour tout paiement **rapproché et non annulé** : PDF (DomPDF, format A5) aux couleurs de l'Université (bleu `#0D1C9E`, jaune `#FFE600`, logo) avec numéro de reçu, matricule, nom, année, auditoire, date, référence du paiement, montant dans la devise d'origine et, si converti, l'équivalent USD (même conversion que le reste à payer, `SituationFinanciere::enReference`).
+
+**Numéro du reçu** (format *à confirmer*) : `<préfixe><identifiant du paiement sur 6 chiffres>`, stable. Le préfixe se règle dans *Administration → Réglages → `recu_officiel_prefixe`* (vide tant qu'il n'est pas décidé : le numéro est alors seulement `000123`). Le réglage est créé par `php artisan db:seed --force` (sans risque : il ne modifie pas les réglages existants).
+
+## Situation financière affichée
+
+Tous les montants viennent de `App\Services\SituationFinanciere` (aucun recalcul dans l'espace étudiant). Les alertes du service sont traduites : un frais en devise non convertible → « le total attendu peut être incomplet » ; un paiement exclu faute de taux → « n'est pas encore compté dans le total payé ». Les paiements **en écart ou annulés** ne sont pas montrés (motifs internes) ; ils n'entrent pas non plus dans le calcul.
+
+## Hors périmètre
+
+Paiement en ligne, notifications SMS ou e-mail, mot de passe oublié par e-mail, notes et horaires, application mobile native.

@@ -12,9 +12,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\LogOptions;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'actif'])]
+#[Fillable(['name', 'email', 'password', 'actif', 'doit_changer_mot_de_passe'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -25,6 +26,12 @@ class User extends Authenticatable implements FilamentUser
 
     /** Rôles qui ouvrent le panneau d'administration (chaque écran filtre ensuite par rôle). */
     public const ROLES_PANNEAU = ['super_admin', 'scolarite', 'comite', 'chef_de_service', 'controle_recus'];
+
+    /** Journal des modifications, sans jamais écrire les empreintes de mot de passe ni le jeton de session. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logAll()->logExcept(['password', 'remember_token'])->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
 
     /** Tableau de bord du Comité (M5) et ses exports : comité et super administrateur uniquement. */
     public function peutVoirLeTableauDeBord(): bool
@@ -48,6 +55,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'actif' => 'boolean',
+            'doit_changer_mot_de_passe' => 'boolean',
         ];
     }
 }
