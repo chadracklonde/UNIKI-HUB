@@ -8,7 +8,7 @@ Base MySQL. Les noms de tables sont au pluriel, en français sans accents. Toute
 | --- | --- |
 | `facultes` | nom, sigle, actif |
 | `departements` | faculte_id, nom |
-| `auditoires` | faculte_id, departement_id (facultatif), intitule, niveau, ordre, actif (un auditoire est un niveau d'études d'une faculté) |
+| `auditoires` | faculte_id, departement_id (facultatif), intitule, niveau, ordre, actif (un auditoire est un niveau d'études d'une faculté ; « promotion » désigne la même notion ; le département est facultatif) |
 | `services` | nom, sigle, parent_id (service ou faculté de rattachement) |
 | `annees_academiques` | libelle (2026-2027), debut, fin, en_cours |
 
