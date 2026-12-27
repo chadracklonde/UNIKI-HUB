@@ -32,7 +32,7 @@ class AuditoireResource extends Resource
 
     protected static ?string $pluralModelLabel = "auditoires";
 
-    protected static ?string $navigationLabel = "Auditoires";
+    protected static ?string $navigationLabel = "Auditoires (promotions)";
 
     protected static string|\UnitEnum|null $navigationGroup = 'Structure';
 

@@ -99,7 +99,8 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 
 ## 5. Données principales
 
-- Étudiant, Membre du personnel (scientifique ou administratif), Service, Faculté, Département, Promotion, Année académique.
+- Étudiant, Membre du personnel (scientifique ou administratif), Service, Faculté, Département, Année académique.
+- **Promotion = auditoire** : c'est la même notion (L1, L2, L3, M1, M2…). Chaque faculté a ses départements (facultatifs pour certains auditoires) ; à l'inscription, l'étudiant choisit sa faculté, puis son département si applicable, puis son auditoire.
 - Auditoire, Frais (par faculté et année), Tranche, Frais connexe, Paiement, Reçu (fichier et statut de validation).
 - Utilisateur, Rôle, Journal des actions.
 
