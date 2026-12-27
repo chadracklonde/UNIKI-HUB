@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Role;
 
 /**
  * Données de base uniquement : rôles, devises et réglages vides.
- * Facultés, départements, auditoires, promotions, frais, etc. sont saisis dans l'application.
+ * Facultés, départements, auditoires, frais, etc. sont saisis dans l'application.
  */
 class DatabaseSeeder extends Seeder
 {

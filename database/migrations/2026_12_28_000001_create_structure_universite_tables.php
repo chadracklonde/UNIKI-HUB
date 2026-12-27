@@ -35,15 +35,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('promotions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('auditoire_id')->constrained('auditoires')->restrictOnDelete();
-            $table->string('libelle');
-            $table->unsignedSmallInteger('ordre')->default(0);
-            $table->boolean('actif')->default(true);
-            $table->timestamps();
-        });
-
         Schema::create('annees_academiques', function (Blueprint $table) {
             $table->id();
             $table->string('libelle')->unique();
@@ -89,7 +80,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', fn (Blueprint $table) => $table->dropColumn('actif'));
-        foreach (['parametres', 'categories_personnel', 'services', 'annees_academiques', 'promotions', 'auditoires', 'departements', 'facultes'] as $t) {
+        foreach (['parametres', 'categories_personnel', 'services', 'annees_academiques', 'auditoires', 'departements', 'facultes'] as $t) {
             Schema::dropIfExists($t);
         }
     }

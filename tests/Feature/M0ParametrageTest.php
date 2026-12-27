@@ -10,7 +10,6 @@ use App\Models\Departement;
 use App\Models\Faculte;
 use App\Models\Frais;
 use App\Models\FraisConnexe;
-use App\Models\Promotion;
 use App\Models\TauxChange;
 use App\Models\Tranche;
 use App\Models\User;
@@ -75,7 +74,7 @@ class M0ParametrageTest extends TestCase
     public function test_toutes_les_pages_de_parametrage_s_affichent(): void
     {
         $this->actingAs($this->utilisateur('super_admin'));
-        foreach (['facultes', 'departements', 'auditoires', 'promotions', 'annees-academiques', 'services', 'categories-personnel', 'devises', 'taux-changes', 'frais', 'frais-connexes', 'parametres', 'users'] as $page) {
+        foreach (['facultes', 'departements', 'auditoires', 'annees-academiques', 'services', 'categories-personnel', 'devises', 'taux-changes', 'frais', 'frais-connexes', 'parametres', 'users'] as $page) {
             $this->get("/admin/{$page}")->assertOk();
             if ($page !== 'parametres') {
                 $this->get("/admin/{$page}/create")->assertOk();
@@ -225,15 +224,6 @@ class M0ParametrageTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         Auditoire::create(['faculte_id' => $droit->id, 'departement_id' => $dep->id, 'intitule' => 'Licence 3', 'niveau' => 'L3']);
-    }
-
-    public function test_une_promotion_est_liee_a_un_auditoire(): void
-    {
-        $aud = $this->auditoire();
-        $promo = Promotion::create(['auditoire_id' => $aud->id, 'libelle' => 'Promotion fictive']);
-
-        $this->assertTrue($promo->auditoire->is($aud));
-        $this->assertSame(1, $aud->promotions()->count());
     }
 
     public function test_le_seeder_ne_cree_aucune_donnee_metier(): void
