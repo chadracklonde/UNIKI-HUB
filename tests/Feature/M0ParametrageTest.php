@@ -9,6 +9,7 @@ use App\Models\Auditoire;
 use App\Models\Faculte;
 use App\Models\Frais;
 use App\Models\FraisConnexe;
+use App\Models\Promotion;
 use App\Models\TauxChange;
 use App\Models\Tranche;
 use App\Models\User;
@@ -202,6 +203,15 @@ class M0ParametrageTest extends TestCase
         $this->assertEquals(0.0004, TauxChange::pour('CDF', 'USD', '2026-11-15'));
         $this->assertEquals(0.0005, TauxChange::pour('CDF', 'USD', '2027-03-01'));
         $this->assertNull(TauxChange::pour('CDF', 'USD', '2026-09-01'));
+    }
+
+    public function test_une_promotion_est_liee_a_un_auditoire(): void
+    {
+        $aud = $this->auditoire();
+        $promo = Promotion::create(['auditoire_id' => $aud->id, 'libelle' => 'Promotion fictive']);
+
+        $this->assertTrue($promo->auditoire->is($aud));
+        $this->assertSame(1, $aud->promotions()->count());
     }
 
     public function test_le_seeder_ne_cree_aucune_donnee_metier(): void

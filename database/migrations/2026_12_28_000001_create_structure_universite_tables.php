@@ -37,6 +37,7 @@ return new class extends Migration
 
         Schema::create('promotions', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('auditoire_id')->constrained('auditoires')->restrictOnDelete();
             $table->string('libelle');
             $table->unsignedSmallInteger('ordre')->default(0);
             $table->boolean('actif')->default(true);
