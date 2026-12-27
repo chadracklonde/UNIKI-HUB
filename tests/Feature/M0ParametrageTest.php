@@ -6,6 +6,7 @@ use App\Filament\Resources\Facultes\Pages\CreateFaculte;
 use App\Filament\Resources\Frais\Pages\CreateFrais;
 use App\Models\AnneeAcademique;
 use App\Models\Auditoire;
+use App\Models\Departement;
 use App\Models\Faculte;
 use App\Models\Frais;
 use App\Models\FraisConnexe;
@@ -203,6 +204,27 @@ class M0ParametrageTest extends TestCase
         $this->assertEquals(0.0004, TauxChange::pour('CDF', 'USD', '2026-11-15'));
         $this->assertEquals(0.0005, TauxChange::pour('CDF', 'USD', '2027-03-01'));
         $this->assertNull(TauxChange::pour('CDF', 'USD', '2026-09-01'));
+    }
+
+    public function test_facultes_departements_et_auditoires(): void
+    {
+        $med = Faculte::create(['nom' => 'Faculté fictive A', 'sigle' => 'FA']);
+        $droit = Faculte::create(['nom' => 'Faculté fictive B', 'sigle' => 'FB']);
+        $dep = Departement::create(['faculte_id' => $med->id, 'nom' => 'Département fictif']);
+
+        // Premiers niveaux : directement sous la faculté, sans département.
+        $l1 = Auditoire::create(['faculte_id' => $med->id, 'intitule' => 'Licence 1', 'niveau' => 'L1', 'ordre' => 1]);
+        $l2 = Auditoire::create(['faculte_id' => $med->id, 'intitule' => 'Licence 2', 'niveau' => 'L2', 'ordre' => 2]);
+        // Niveaux suivants : sous un département.
+        $l3 = Auditoire::create(['faculte_id' => $med->id, 'departement_id' => $dep->id, 'intitule' => 'Licence 3', 'niveau' => 'L3', 'ordre' => 3]);
+
+        $this->assertNull($l1->departement_id);
+        $this->assertSame('FA – Licence 1', $l1->libelle_complet);
+        $this->assertSame('FA – Licence 3 (Département fictif)', $l3->libelle_complet);
+        $this->assertNotSame($l1->id, $l2->id);
+
+        $this->expectException(\InvalidArgumentException::class);
+        Auditoire::create(['faculte_id' => $droit->id, 'departement_id' => $dep->id, 'intitule' => 'Licence 3', 'niveau' => 'L3']);
     }
 
     public function test_une_promotion_est_liee_a_un_auditoire(): void

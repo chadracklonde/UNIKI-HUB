@@ -40,7 +40,7 @@ class PromotionResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-                Select::make('auditoire_id')->label('Auditoire')->relationship('auditoire', 'intitule')->getOptionLabelFromRecordUsing(fn ($record) => $record->faculte->sigle.' – '.$record->intitule)->required()->searchable()->preload(),
+                Select::make('auditoire_id')->label('Auditoire')->relationship('auditoire', 'intitule')->getOptionLabelFromRecordUsing(fn ($record) => $record->libelle_complet)->required()->searchable()->preload(),
                 TextInput::make('libelle')->label('Libellé')->required(),
                 TextInput::make('ordre')->label('Ordre')->numeric()->default(0),
                 Toggle::make('actif')->label('Active')->default(true),

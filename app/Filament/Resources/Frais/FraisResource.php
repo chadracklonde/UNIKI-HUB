@@ -41,7 +41,7 @@ class FraisResource extends Resource
     {
         return $schema->components([
                 Select::make('annee_academique_id')->label('Année académique')->relationship('anneeAcademique', 'libelle', fn ($query) => $query->where('cloturee', false))->required(),
-                Select::make('auditoire_id')->label('Auditoire')->relationship('auditoire', 'intitule')->getOptionLabelFromRecordUsing(fn ($record) => $record->faculte->sigle.' – '.$record->intitule)->required()->searchable()->preload(),
+                Select::make('auditoire_id')->label('Auditoire')->relationship('auditoire', 'intitule')->getOptionLabelFromRecordUsing(fn ($record) => $record->libelle_complet)->required()->searchable()->preload(),
                 TextInput::make('libelle')->label('Libellé')->default('Frais académiques')->required(),
                 TextInput::make('montant_total')->label('Montant total')->numeric()->required()->minValue(0)->live(onBlur: true),
                 Select::make('devise')->label('Devise')->options(fn () => \App\Models\Devise::pluck('code', 'code'))->default('USD')->required(),

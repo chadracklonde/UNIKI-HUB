@@ -20,6 +20,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 
 class AuditoireResource extends Resource
 {
@@ -40,8 +41,8 @@ class AuditoireResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-                Select::make('faculte_id')->label('Faculté')->relationship('faculte', 'nom')->required()->searchable()->preload()->live(),
-                Select::make('departement_id')->label('Département')->relationship('departement', 'nom', fn ($query, Get $get) => $query->where('faculte_id', $get('faculte_id')))->searchable()->preload(),
+                Select::make('faculte_id')->label('Faculté')->relationship('faculte', 'nom')->required()->searchable()->preload()->live()->afterStateUpdated(fn (Set $set) => $set('departement_id', null)),
+                Select::make('departement_id')->label('Département')->relationship('departement', 'nom', fn ($query, Get $get) => $query->where('faculte_id', $get('faculte_id')))->searchable()->preload()->helperText("Laisser vide si l'auditoire dépend directement de la faculté."),
                 TextInput::make('intitule')->label('Intitulé')->required(),
                 TextInput::make('niveau')->label("Niveau d'études")->required(),
                 TextInput::make('ordre')->label('Ordre')->numeric()->default(0),
