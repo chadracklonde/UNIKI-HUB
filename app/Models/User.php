@@ -23,10 +23,12 @@ class User extends Authenticatable implements FilamentUser
 
     public const ROLES = ['super_admin', 'comite', 'service_numerique', 'scolarite', 'controle_recus', 'chef_de_service', 'etudiant', 'personnel'];
 
-    /** Le panneau d'administration est réservé au super administrateur dans M0. */
+    /** Rôles qui ouvrent le panneau d'administration (chaque écran filtre ensuite par rôle). */
+    public const ROLES_PANNEAU = ['super_admin', 'scolarite'];
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->actif && $this->hasRole('super_admin');
+        return $this->actif && $this->hasAnyRole(self::ROLES_PANNEAU);
     }
 
     /**
