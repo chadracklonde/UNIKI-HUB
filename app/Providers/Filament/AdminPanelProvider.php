@@ -28,8 +28,17 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('Uniki Hub')
+            // Identité visuelle de l'Université de Kindu (univ-kindu.ac.cd) : bleu #0D1C9E, jaune #FFE600.
+            ->brandLogo(asset('images/logo-universite-de-kindu-192x192.webp'))
+            ->brandLogoHeight('4rem')
+            ->favicon(asset('images/logo-universite-de-kindu-192x192.webp'))
+            ->font('Plus Jakarta Sans')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => [
+                    50 => '#eef0ff', 100 => '#dfe3ff', 200 => '#c4caff', 300 => '#9ea6ff', 400 => '#7078f5',
+                    500 => '#3d46d6', 600 => '#0D1C9E', 700 => '#0b1888', 800 => '#091370', 900 => '#080f58', 950 => '#050a3a',
+                ],
+                'warning' => Color::hex('#FFE600'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
