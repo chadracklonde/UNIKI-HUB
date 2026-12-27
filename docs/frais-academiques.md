@@ -9,7 +9,8 @@
 | `super_admin` | tout |
 | `controle_recus` | écrans Finances (import, paiements, reçus, écarts) ; **rien d'autre** : ni paramétrage, ni fiches étudiants, ni personnel |
 | `scolarite` | lecture de la situation financière et des paiements sur la fiche étudiant ; pas d'import, pas de validation, pas d'écrans Finances |
-| `comite`, `chef_de_service` | rien de plus que M2 (le tableau de bord vient avec M5) |
+| `comite` | aucun écran Finances ; le tableau de bord du recouvrement (agrégé, voir `docs/tableau-de-bord.md`) |
+| `chef_de_service` | rien de plus que M2 |
 | `etudiant`, `personnel`, `service_numerique` | pas d'accès au panneau d'administration |
 
 Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obligatoire), un reçu se **valide** ou se **rejette** (motif obligatoire) et ne peut plus être modifié ensuite. Toute modification est journalisée. Les fichiers de reçus sont sur le disque privé (`storage/app/private/recus`), jamais dans `public/` ; ils ne sont servis (`/recus/{id}/fichier`) qu'au service de contrôle, au super administrateur et, plus tard (M4), à l'étudiant propriétaire.
@@ -43,4 +44,3 @@ Un paiement en écart reste **exclu du reste à payer** tant qu'il n'est pas rap
 
 - Dépôt des reçus par l'étudiant et sa propre situation financière (M4) : le modèle `Recu`, le stockage privé, `SituationFinanciere::pourEtudiant()` et le contrôle d'accès au fichier sont prêts.
 - Mappage de colonnes configurable pour le vrai fichier de la banque.
-- Tableau de bord du recouvrement (M5) : réutilise `SituationFinanciere`.
