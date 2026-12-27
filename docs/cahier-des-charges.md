@@ -17,7 +17,7 @@ Cette plateforme unique portera le nom d'Uniki Hub et regroupera les modules dé
 
 | Module | Contenu | Priorité |
 | --- | --- | --- |
-| M1. Situation des étudiants | Fiches, inscriptions, facultés et promotions, statut | Haute |
+| M1. Situation des étudiants | Fiches, inscriptions, facultés et auditoires, statut | Haute |
 | M2. Situation du personnel | Personnel scientifique et administratif : fiches, matricule, statut, service | Haute |
 | M3. Frais académiques | Tranches, paiements, reste à payer, reçus | Haute |
 | M4. Espace personnel de l'étudiant | Connexion, consultation du statut, dépôt des reçus | Moyenne |
@@ -46,7 +46,7 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 
 - F0.1 Ajouter, modifier et désactiver les facultés (nom, sigle) et leurs départements.
 - F0.2 Ajouter les auditoires de chaque faculté (intitulé et niveau d'études) et fixer leur ordre.
-- F0.3 Définir, pour chaque faculté et chaque année académique, le montant total des frais de l'année, avec la possibilité d'un montant propre à un auditoire.
+- F0.3 Définir, pour chaque auditoire et chaque année académique, le montant total des frais de l'année.
 - F0.4 Ajouter autant de tranches que nécessaire (numéro, montant, date limite) ; le total des tranches doit égaler le montant total.
 - F0.5 Ajouter des frais connexes (libellé, montant, devise, faculté ou auditoire concerné) ; ils sont obligatoires pour les étudiants concernés et ponctuels (payés une seule fois).
 - F0.6 Gérer les années académiques, les services, les catégories du personnel (ajoutées, renommées ou désactivées librement, sans liste figée dans le code), les comptes et les rôles, ainsi que les devises (USD et CDF) et le taux de change.
@@ -55,17 +55,17 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 
 ### M1. Situation des étudiants
 
-- F1.1 Créer, modifier et archiver la fiche d'un étudiant (identité, matricule, faculté, département, promotion, année, statut).
+- F1.1 Créer, modifier et archiver la fiche d'un étudiant (identité, matricule, faculté, département, auditoire, année, statut).
 - F1.2 Importer en masse la liste existante (Excel) avec contrôle des doublons.
 - F1.3 Gérer les statuts : inscrit, non réinscrit, abandon, diplômé.
-- F1.4 Rechercher et filtrer par faculté, promotion, statut, sexe, province d'origine.
+- F1.4 Rechercher et filtrer par faculté, auditoire, statut, sexe, province d'origine.
 - F1.5 Conserver l'historique du parcours année après année.
 
 ### M2. Situation du personnel
 
 - F2.1 Fiche de chaque membre du personnel (identité, matricule, catégorie, grade, statut, fonction, faculté ou service, date d'entrée).
 - F2.2 Distinguer le personnel scientifique (enseignants permanents, visiteurs, assistants, chercheurs) et le personnel administratif. Les catégories sont paramétrées par le super administrateur (F0.6) : il peut en ajouter à tout moment, et les listes, filtres et statistiques en tiennent compte automatiquement.
-- F2.3 Rattacher chaque membre du personnel à son service ou à sa faculté, et affecter les enseignants à des cours et à des promotions (à confirmer).
+- F2.3 Rattacher chaque membre du personnel à son service ou à sa faculté, et affecter les enseignants à des cours et à des auditoires (à confirmer).
 - F2.4 Liste du personnel de chaque service (matricule, statut, fonction), consultable par son chef de service et exportable ; liste générale pour le Comité.
 
 ### M3. Frais académiques
@@ -100,8 +100,8 @@ Chaque rôle ne voit que ce dont il a besoin. Toute modification est journalisé
 ## 5. Données principales
 
 - Étudiant, Membre du personnel (scientifique ou administratif), Service, Faculté, Département, Année académique.
-- **Promotion = auditoire** : c'est la même notion (L1, L2, L3, M1, M2…). Chaque faculté a ses départements (facultatifs pour certains auditoires) ; à l'inscription, l'étudiant choisit sa faculté, puis son département si applicable, puis son auditoire.
-- Auditoire, Frais (par faculté et année), Tranche, Frais connexe, Paiement, Reçu (fichier et statut de validation).
+- **Auditoire** : niveau d'études (L1, L2, L3, M1, M2…), appelé aussi promotion dans le langage courant. Chaque faculté a ses départements (facultatifs pour certains auditoires) ; à l'inscription, l'étudiant choisit sa faculté, puis son département si applicable, puis son auditoire.
+- Auditoire, Frais (par auditoire et année), Tranche, Frais connexe, Paiement, Reçu (fichier et statut de validation).
 - Utilisateur, Rôle, Journal des actions.
 
 Les données personnelles sont limitées à ce qui est nécessaire et protégées (voir section 6).
