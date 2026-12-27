@@ -26,11 +26,11 @@ class ExportPersonnel implements FromQuery, WithHeadings, WithMapping
     /** @param Personnel $p */
     public function map($p): array
     {
-        return [
+        return \App\Support\CelluleExcel::ligne([
             $p->matricule, $p->nom, $p->postnom, $p->prenom, $p->sexe,
             $p->categorie?->libelle, \App\Models\CategoriePersonnel::GROUPES[$p->categorie?->groupe] ?? $p->categorie?->groupe,
             $p->grade, $p->fonction, $p->statut?->libelle, $p->date_entree?->format('d/m/Y'),
             $p->service?->nom, $p->faculte?->nom,
-        ];
+        ]);
     }
 }
