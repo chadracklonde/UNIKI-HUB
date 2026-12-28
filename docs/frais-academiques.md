@@ -19,14 +19,17 @@ Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obliga
 
 Pour une inscription (étudiant, année, auditoire), tout en USD (devise de référence), en centimes entiers :
 
-- **Attendu** = frais de l'année pour l'auditoire (leurs tranches ; un frais sans tranche compte comme une tranche unique) + **frais connexes applicables** (ceux de l'année dont la faculté et l'auditoire sont vides ou correspondent ; payés une seule fois).
+- **Attendu** = frais de l'année pour l'auditoire (leurs tranches ; un frais sans tranche compte comme une tranche unique) + **frais connexes applicables** (ceux de l'année dont chaque critère renseigné correspond : **faculté**, **département** de l'auditoire de l'étudiant et, en option, auditoire ; un critère vide = tous ; payés une seule fois).
 - **Payé** = paiements *rapprochés* et non annulés de cette année, convertis en USD. Un paiement en CDF est converti au taux de la période de **sa date de paiement** ; arrondi au demi-centime vers le haut, paiement par paiement.
 - **Reste** = attendu − payé (jamais négatif ; le surplus est affiché à part comme excédent).
-- Les années clôturées gardent leurs montants d'origine (verrou M0). Les frais exprimés en CDF sont convertis au taux en vigueur le premier jour de l'année académique.
-- **Imputation sur les tranches** (règle proposée, à confirmer) : un paiement qui désigne un frais connexe s'impute d'abord sur ce frais ; tous les autres paiements s'imputent dans l'ordre des tranches (par frais, puis numéro de tranche), puis sur les frais connexes encore dus. Une tranche est « payée » quand elle est couverte en totalité, « partielle » sinon.
+- Les années clôturées gardent leurs montants d'origine (verrou M0). **Chadrack : le taux de l'époque s'applique, les anciens montants ne bougent pas.** Les frais exprimés en CDF sont convertis au taux en vigueur le premier jour de l'année académique ; les paiements en CDF, au taux de leur date de paiement. Saisir un nouveau taux (ou en changer la période future) ne modifie ni l'attendu des années passées ni le perçu déjà converti (un test le verrouille).
+- **Paiements partiels acceptés** (décision de Chadrack) : une tranche peut n'être payée qu'en partie ; l'affichage donne le payé et le dû par tranche (« partielle » tant que la tranche n'est pas couverte). Un paiement supérieur au dû est compté en entier et l'excédent est signalé à titre d'information (jamais exclu).
+- **Imputation sur les tranches** (ordre des numéros de tranche, confirmé par Chadrack) : un paiement qui désigne un frais connexe s'impute d'abord sur ce frais ; tous les autres paiements s'imputent dans l'ordre des tranches (par frais, puis numéro de tranche), puis sur les frais connexes encore dus. Une tranche est « payée » quand elle est couverte en totalité, « partielle » sinon.
 - **Aucun taux inventé** : sans taux pour la date, le paiement est exclu du total et signalé (écart « taux de change manquant »). De même, un frais ou frais connexe en CDF sans taux au début de l'année n'est pas compté et un avertissement est affiché. Seul le sens `CDF → USD` est lu (pas d'inversion automatique de `USD → CDF`).
 
 ## Rapprochement et écarts (`App\Services\Rapprochement`)
+
+**Le montant n'est jamais une cause d'écart** (décision de Chadrack) : un paiement identifié à un étudiant (matricule ou référence de reçu), avec une inscription et un taux de change disponible, est rapproché et compte dans le total, quel que soit son montant. L'ancien écart « montant inattendu » est supprimé ; la migration `2027_01_12_000001` a remis en « rapprochés » les paiements déjà marqués ainsi (journalisé).
 
 Chaque paiement (importé ou saisi) est rattaché à un étudiant par son **matricule**, sinon par la **référence d'un reçu**. L'année est celle de l'inscription de l'étudiant qui contient la date du paiement (sinon la dernière année commencée avant, sinon la première à venir). Ensuite, dans cet ordre :
 
@@ -35,10 +38,13 @@ Chaque paiement (importé ou saisi) est rattaché à un étudiant par son **matr
 | Paiement sans étudiant | ni matricule ni référence de reçu ne correspond à un étudiant (le paiement existe quand même) |
 | Étudiant sans inscription | étudiant trouvé mais aucune inscription : année et frais indéterminés |
 | Taux de change manquant | devise autre que USD sans taux à la date du paiement |
-| Montant inattendu | le montant converti en USD ne correspond à **aucune tranche**, aucune **somme de tranches consécutives**, aucun **frais connexe** applicable, ni à la somme des frais connexes (seule ou avec les premières tranches) ; ou aucun frais n'est défini pour l'auditoire. Pour un paiement converti, tolérance de 1 % (arrondis de taux) ; en USD, montant exact |
 | Reçu sans paiement | reçu non rejeté auquel aucun paiement n'est rattaché (écran Reçus, filtre « sans paiement », lien depuis Écarts) |
 
 Un paiement en écart reste **exclu du reste à payer** tant qu'il n'est pas rapproché. Dans **Écarts** : *Rapprocher* (choisir l'étudiant ; impossible sans taux de change à la date), *Réévaluer* (après saisie d'un taux ou d'un étudiant), *Annuler* (motif obligatoire). Un reçu dont la référence correspond à celle d'un paiement rapproché lui est rattaché automatiquement.
+
+## Saisie manuelle avec preuve jointe
+
+Finances → Paiements → Saisir : le service de contrôle des reçus et le super administrateur peuvent **joindre la preuve** (photo ou scan) : JPEG, PNG, WebP ou PDF, 5 Mo au plus, type vérifié sur le contenu, stocké sur le disque privé sous un nom aléatoire (jamais dans `public/`). Les photos sont réduites automatiquement (1 600 px, métadonnées retirées) avec le même service que l'espace étudiant. Sur téléphone, le champ propose l'appareil photo (`capture`). La preuve crée un **reçu validé**, lié au paiement, au nom de l'utilisateur qui saisit ; l'action est journalisée. Un fichier déjà enregistré (empreinte SHA-256) est refusé, et le paiement n'est alors pas créé.
 
 ## Pas encore construit
 

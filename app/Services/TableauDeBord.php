@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * Les montants du recouvrement viennent de SituationFinanciere (même calcul que la fiche d'un étudiant),
  * en centimes de la devise de référence (USD).
  *
- * Périmètre : les étudiants et le personnel archivés sont exclus de tous les chiffres.
+ * Périmètre : l'effectif étudiant ne compte que les inscrits non archivés ; le personnel archivé est exclu. Le recouvrement garde
+ * les inscriptions (et paiements) des étudiants archivés : leurs paiements comptent (décision de Chadrack).
  */
 class TableauDeBord
 {
@@ -54,10 +55,11 @@ class TableauDeBord
     }
 
     /**
-     * Étudiants inscrits pour l'année (une inscription = un étudiant), faculté déduite de l'auditoire,
-     * répartis par statut de l'inscription. Les étudiants archivés ne sont pas comptés.
+     * Effectif étudiant de l'année : UNIQUEMENT les inscriptions au statut « inscrit » (une inscription = un étudiant),
+     * faculté déduite de l'auditoire. Les autres statuts (non réinscrit, abandon, diplômé) et les étudiants archivés
+     * ne sont pas dans l'effectif (décision de Chadrack) ; il n'y a donc pas de répartition par statut.
      *
-     * @return array{total: int, statuts: array<string, int>, facultes: list<array<string, mixed>>}
+     * @return array{total: int, facultes: list<array<string, mixed>>}
      */
     public function effectifsEtudiants(?AnneeAcademique $annee): array
     {
@@ -65,26 +67,17 @@ class TableauDeBord
             ->join('etudiants', 'etudiants.id', '=', 'inscriptions.etudiant_id')
             ->join('auditoires', 'auditoires.id', '=', 'inscriptions.auditoire_id')
             ->whereNull('etudiants.deleted_at')
+            ->where('inscriptions.statut', 'inscrit')
             ->where('inscriptions.annee_academique_id', $annee->id)
-            ->groupBy('auditoires.faculte_id', 'inscriptions.statut')
-            ->selectRaw('auditoires.faculte_id as faculte_id, inscriptions.statut as statut, count(*) as n')
+            ->groupBy('auditoires.faculte_id')
+            ->selectRaw('auditoires.faculte_id as faculte_id, count(*) as n')
             ->get() : collect();
 
-        $statuts = collect(Etudiant::STATUTS)->map(fn () => 0)->all();
-        foreach ($lignes as $l) {
-            $statuts[$l->statut] = ($statuts[$l->statut] ?? 0) + (int) $l->n;
-        }
+        $facultes = $this->facultesAvecDonnees($lignes->pluck('faculte_id'))->map(fn (Faculte $f) => [
+            'faculte_id' => $f->id, 'faculte' => $f->nom, 'sigle' => $f->sigle, 'total' => (int) $lignes->firstWhere('faculte_id', $f->id)?->n,
+        ])->values()->all();
 
-        $facultes = $this->facultesAvecDonnees($lignes->pluck('faculte_id'))->map(function (Faculte $f) use ($lignes) {
-            $s = collect(Etudiant::STATUTS)->map(fn () => 0)->all();
-            foreach ($lignes->where('faculte_id', $f->id) as $l) {
-                $s[$l->statut] = ($s[$l->statut] ?? 0) + (int) $l->n;
-            }
-
-            return ['faculte_id' => $f->id, 'faculte' => $f->nom, 'sigle' => $f->sigle, 'total' => array_sum($s), 'statuts' => $s];
-        })->values()->all();
-
-        return ['total' => array_sum($statuts), 'statuts' => $statuts, 'facultes' => $facultes];
+        return ['total' => (int) $lignes->sum('n'), 'facultes' => $facultes];
     }
 
     /**
@@ -165,7 +158,7 @@ class TableauDeBord
      */
     public function recouvrement(?AnneeAcademique $annee, bool $avecNonComptabilise = true): array
     {
-        $vide = ['attendu' => 0, 'paye' => 0, 'reste' => 0, 'excedent' => 0, 'inscrits' => 0];
+        $vide = ['attendu' => 0, 'paye' => 0, 'reste' => 0, 'excedent' => 0, 'inscriptions' => 0];
         $parFaculte = [];
         $sansTaux = 0;
         $fraisIncomplets = 0;
@@ -177,7 +170,7 @@ class TableauDeBord
                 $parFaculte[$fid]['paye'] += $r['paye'];
                 $parFaculte[$fid]['reste'] += $r['reste'];
                 $parFaculte[$fid]['excedent'] += $r['excedent'];
-                $parFaculte[$fid]['inscrits']++;
+                $parFaculte[$fid]['inscriptions']++;
                 $sansTaux += count($r['ecarts']);
                 $fraisIncomplets += $r['incomplet'] ? 1 : 0;
             }
@@ -212,7 +205,8 @@ class TableauDeBord
 
     /**
      * Ce que le recouvrement ne compte pas, pour que le Comité le sache : paiements en écart ou non rapprochés,
-     * paiements rapprochés sans taux de change, inscriptions dont un frais n'a pas de taux, paiements d'étudiants archivés.
+     * paiements rapprochés sans taux de change, inscriptions dont un frais n'a pas de taux. « etudiants_archives » est donné à titre
+     * d'information : ces paiements sont COMPTÉS dans le recouvrement.
      *
      * @return array<string, int>
      */
@@ -237,7 +231,7 @@ class TableauDeBord
     }
 
     /**
-     * Une ligne par année académique (de la plus ancienne à la plus récente) : étudiants inscrits (archivés exclus),
+     * Une ligne par année académique (de la plus ancienne à la plus récente) : étudiants inscrits (statut « inscrit », archivés exclus),
      * attendu et perçu en centimes.
      *
      * @return list<array<string, mixed>>
@@ -247,6 +241,7 @@ class TableauDeBord
         $effectifs = DB::table('inscriptions')
             ->join('etudiants', 'etudiants.id', '=', 'inscriptions.etudiant_id')
             ->whereNull('etudiants.deleted_at')
+            ->where('inscriptions.statut', 'inscrit')
             ->groupBy('inscriptions.annee_academique_id')
             ->selectRaw('inscriptions.annee_academique_id as annee_id, count(*) as n')
             ->pluck('n', 'annee_id');

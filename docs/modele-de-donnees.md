@@ -38,13 +38,13 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 | --- | --- |
 | `frais` | annee_academique_id, faculte_id, auditoire_id (facultatif : vide = tous les auditoires de la faculté), libelle, montant_total, devise |
 | `tranches` | frais_id, numero, libelle, montant, date_limite (la somme des tranches doit égaler `frais.montant_total`) |
-| `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise (obligatoires pour les étudiants concernés, payés une seule fois) |
+| `frais_connexes` | annee_academique_id, faculte_id (facultatif), departement_id (facultatif), auditoire_id (facultatif, conservé), libelle, montant, devise (obligatoires pour les étudiants concernés, payés une seule fois) |
 | `taux_change` | devise_source, devise_cible, taux, date_debut, date_fin (saisi à la main par le super administrateur ; un taux par période) |
-| `paiements` | etudiant_id (facultatif : un paiement sans étudiant identifié existe en écart), annee_academique_id, frais_id (facultatif), tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque (unique), reference_origine (matricule ou référence de reçu reçus de la banque), source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart), type_ecart, motif_ecart, imports_banque_id, rapproche_par, rapproche_le, annule_le, motif_annulation (jamais de suppression) |
-| `recus` | paiement_id (facultatif), etudiant_id, reference, fichier (disque privé), statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
+| `paiements` | etudiant_id (facultatif : un paiement sans étudiant identifié existe en écart), annee_academique_id, frais_id (facultatif), tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque (unique), reference_origine (matricule ou référence de reçu reçus de la banque), source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart), type_ecart (sans_etudiant, sans_inscription, taux_manquant), motif_ecart, imports_banque_id, rapproche_par, rapproche_le, annule_le, motif_annulation (jamais de suppression) |
+| `recus` | paiement_id (facultatif), etudiant_id, reference, montant_declare, devise_declaree, date_recu, tranche_id, frais_connexe_id, fichier (disque privé), empreinte (SHA-256), statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
 | `imports_banque` | fichier (nom d'origine), importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart, lignes_doublons, lignes_erreurs, rapport |
 
-Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes, moins le total des paiements rapprochés, le tout exprimé en USD (devise de référence), chaque paiement en CDF étant converti au taux de la période de sa date de paiement.
+Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes (faculté, département et auditoire vides ou égaux), moins le total des paiements rapprochés (quel que soit leur montant), le tout exprimé en USD (devise de référence), chaque paiement en CDF étant converti au taux de la période de sa date de paiement et les frais en CDF au taux du premier jour de l'année (le taux de l'époque s'applique, les anciens montants ne bougent pas).
 
 ## Paramétrage (M0)
 
@@ -60,5 +60,8 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 
 ## Règles à confirmer
 
+Voir `docs/decisions-metier.md` pour toutes les décisions de Chadrack.
+
 - Matricules du personnel : préfixe par catégorie (décidé) ; matricules étudiants et personnel saisis à la main (décision de Chadrack), générateurs facultatifs via les réglages.
-- Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
+- Frais : par auditoire (décidé). Frais connexes : par faculté et département, auditoire facultatif conservé.
+- Statuts du personnel : à définir par Chadrack.

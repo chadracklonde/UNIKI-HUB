@@ -9,11 +9,13 @@ use App\Models\Devise;
 use App\Models\Etudiant;
 use App\Models\FraisConnexe;
 use App\Models\Paiement;
+use App\Services\DepotRecu;
 use App\Services\Rapprochement;
 use BackedEnum;
 use DomainException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -63,6 +65,13 @@ class PaiementResource extends ResourceFinances
             Select::make('devise')->label('Devise')->options(fn () => Devise::where('actif', true)->pluck('code', 'code'))->required(),
             DatePicker::make('date_paiement')->label('Date du paiement')->maxDate(now())->default(now())->required(),
             TextInput::make('reference_banque')->label('Référence banque (facultative)')->unique(ignoreRecord: true),
+            FileUpload::make('preuve')
+                ->label('Preuve du paiement (photo ou scan, facultative)')
+                ->helperText('JPEG, PNG, WebP ou PDF, 5 Mo au plus. Les photos sont réduites automatiquement (1 600 px) ; sur téléphone, le champ ouvre l\'appareil photo.')
+                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+                ->maxSize(DepotRecu::TAILLE_MAX_KO)
+                ->storeFiles(false) // le fichier est traité et rangé par PreuvePaiement (disque privé, nom aléatoire)
+                ->extraInputAttributes(['capture' => 'environment']),
             Select::make('frais_connexe_id')->label('Frais connexe visé (facultatif)')
                 ->options(fn () => FraisConnexe::with('anneeAcademique')->orderByDesc('annee_academique_id')->get()
                     ->mapWithKeys(fn ($c) => [$c->id => "{$c->libelle} ({$c->anneeAcademique->libelle})"])->all()),

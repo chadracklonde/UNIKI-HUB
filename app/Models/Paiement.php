@@ -21,7 +21,6 @@ class Paiement extends Model
         'sans_etudiant' => 'Paiement sans étudiant',
         'sans_inscription' => 'Étudiant sans inscription',
         'taux_manquant' => 'Taux de change manquant',
-        'montant_inattendu' => 'Montant inattendu',
     ];
 
     protected $table = 'paiements';

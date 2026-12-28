@@ -16,11 +16,12 @@ Le menu du comité ne contient que **Tableau de bord** et **Personnel** : rien d
 
 Tout est calculé **à chaque affichage** (aucun cache) ; pas de rafraîchissement automatique, pour économiser la connexion : un changement d'année ou un rechargement de la page remet les chiffres à jour.
 
-- **Étudiants (F5.1)** : effectif de l'année choisie d'après les **inscriptions de cette année** (une inscription = un étudiant), faculté déduite de l'auditoire, répartition par **statut de l'inscription** (inscrit, non réinscrit, abandon, diplômé). Les étudiants **archivés ne sont pas comptés**.
+- **Étudiants (F5.1)** : effectif de l'année choisie = les inscriptions de cette année **au statut « inscrit » seulement** (une inscription = un étudiant), faculté déduite de l'auditoire. Les autres statuts (non réinscrit, abandon, diplômé) et les étudiants **archivés ne sont pas dans l'effectif** ; la répartition par statut a été retirée (le plus simple ; à rétablir à part si Chadrack le souhaite).
 - **Personnel (F5.1)** : fiches non archivées, par **groupe** (scientifique / administratif, via la catégorie), par **catégorie**, puis par **service**, par **faculté de rattachement** et par **statut**, chaque ligne ventilée par groupe. Toute catégorie ajoutée par le super administrateur est comptée sans toucher au code. Une fiche sans service (ou faculté, ou statut) est comptée dans « Non renseigné ». Le personnel n'a pas d'historique par année : ce sont les effectifs du moment.
-- **Recouvrement (F5.2)** : par faculté et pour l'année choisie, en USD : **attendu**, **perçu**, **reste à payer**, **excédent** et **taux**. Les montants viennent de `App\Services\SituationFinanciere` (mêmes règles que la fiche d'un étudiant : frais, tranches, frais connexes, conversion CDF au taux de la date, paiements en écart exclus) ; le tableau de bord additionne la situation de chaque inscription (`pourAnnee`, calcul en lot, mêmes résultats que le calcul individuel : un test le vérifie).
+- **Recouvrement (F5.2)** : par faculté et pour l'année choisie, en USD : **attendu**, **perçu**, **reste à payer**, **excédent** et **taux**. Les montants viennent de `App\Services\SituationFinanciere` (mêmes règles que la fiche d'un étudiant : frais, tranches, frais connexes, frais en CDF au taux du premier jour de l'année, paiements en CDF au taux de leur date : le taux de l'époque s'applique, paiements partiels acceptés, paiements en écart exclus) ; le tableau de bord additionne la situation de chaque inscription (`pourAnnee`, calcul en lot, mêmes résultats que le calcul individuel : un test le vérifie).
   - **Taux de recouvrement** = (attendu − reste) ÷ attendu : la part de l'attendu effectivement couverte. Les excédents de paiement (un étudiant qui paie plus que prévu) ne comptent pas dans le taux ; ils sont affichés à part. Rien d'attendu → « — ».
-  - **Non comptabilisé** (affiché sous les tableaux et dans les exports) : paiements en écart (et leur montant convertible), paiements non rapprochés, paiements rapprochés exclus faute de taux de change, inscriptions dont un frais n'a pas de taux, paiements d'étudiants archivés.
+  - **Non comptabilisé** (affiché sous les tableaux et dans les exports) : paiements en écart (et leur montant convertible), paiements non rapprochés, paiements rapprochés exclus faute de taux de change, inscriptions dont un frais n'a pas de taux. Les paiements d'étudiants archivés y figurent **à titre d'information : ils sont comptés**.
+  - **Étudiants archivés** : leurs paiements comptent (« s'ils avaient payé, cela compte »). Pour garder le taux cohérent, leurs inscriptions restent dans l'attendu et le perçu du recouvrement ; seul l'effectif les exclut.
 - **Évolution (F5.3)** : pour chaque année académique, étudiants inscrits, attendu, perçu, reste et taux.
 
 Chaque graphique a ses valeurs en texte (lecteurs d'écran) et le détail figure dans les tableaux, lisibles sur téléphone (défilement horizontal).
@@ -31,4 +32,4 @@ Boutons **Exporter (Excel)** et **Exporter (PDF)** en haut de la page, pour l'an
 
 ## À confirmer
 
-Voir la description de la PR : périmètre de l'effectif étudiant, définition du taux, traitement des paiements d'étudiants archivés.
+Voir `docs/decisions-metier.md` pour les décisions de Chadrack ; la colonne « Inscriptions » du recouvrement compte aussi les archivés (elle n'est pas l'effectif).

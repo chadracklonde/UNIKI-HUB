@@ -92,12 +92,15 @@ class M5TableauDeBordTest extends TestCase
 
     // ---- F5.1 Effectifs étudiants ----
 
-    public function test_effectifs_etudiants_par_faculte_statut_et_annee_archives_exclus(): void
+    /** Décision de Chadrack : l'effectif ne compte que les inscrits (statut « inscrit » de l'inscription), archivés exclus. */
+    public function test_effectif_etudiants_ne_compte_que_les_inscrits_non_archives(): void
     {
         $this->jeuVarie();
         $this->eleve('A1', $this->auditoire); // l'étudiant de base T-001 est déjà inscrit en FF
         $this->eleve('A2', $this->auditoire, 'abandon');
+        $this->eleve('A3', $this->auditoire, 'non_reinscrit');
         $this->eleve('B1', $this->aud2, 'diplome');
+        $this->eleve('B3', $this->aud2);
         $archive = $this->eleve('B2', $this->aud2);
         $archive->delete();
         $ancienne = AnneeAcademique::create(['libelle' => '2025-2026', 'debut' => '2025-10-01', 'fin' => '2026-07-31']);
@@ -105,14 +108,32 @@ class M5TableauDeBordTest extends TestCase
 
         $r = $this->service()->effectifsEtudiants($this->annee);
 
-        $this->assertSame(4, $r['total']);
-        $this->assertSame(['inscrit' => 2, 'non_reinscrit' => 0, 'abandon' => 1, 'diplome' => 1], $r['statuts']);
+        $this->assertSame(3, $r['total']);
+        $this->assertArrayNotHasKey('statuts', $r); // plus de répartition par statut
         $parFaculte = collect($r['facultes'])->keyBy('faculte');
-        $this->assertSame(3, $parFaculte['Faculté fictive']['total']);
-        $this->assertSame(1, $parFaculte['Faculté fictive']['statuts']['abandon']);
-        $this->assertSame(1, $parFaculte['Faculté deux']['total']); // l'archivé n'est pas compté
+        $this->assertSame(2, $parFaculte['Faculté fictive']['total']); // T-001 et A1 ; abandon et non réinscrit exclus
+        $this->assertSame(1, $parFaculte['Faculté deux']['total']);    // B3 ; diplômé et archivé exclus
         $this->assertSame(0, $parFaculte['Faculté trois']['total']);
         $this->assertSame(1, $this->service()->effectifsEtudiants($ancienne)['total']);
+        $this->assertSame(3, collect($this->service()->evolution())->firstWhere('annee', '2026-2027')['etudiants']);
+    }
+
+    /** Décision de Chadrack : les paiements des archivés comptent ; leurs inscriptions restent dans l'attendu et le perçu. */
+    public function test_les_archives_comptent_dans_le_recouvrement_mais_pas_dans_l_effectif(): void
+    {
+        $archive = $this->eleve('ARCH', $this->auditoire);
+        $this->paye($archive, 300);
+        $avant = $this->service()->recouvrement($this->annee)['total'];
+        $effectifAvant = $this->service()->effectifsEtudiants($this->annee)['total'];
+
+        $archive->delete();
+        $apres = $this->service()->recouvrement($this->annee)['total'];
+
+        $this->assertSame($avant, $apres);                                  // rien ne bouge au recouvrement
+        $this->assertSame(200000, $apres['attendu']);                       // 2 inscriptions × 1 000 USD
+        $this->assertSame(30000, $apres['paye']);
+        $this->assertSame(15.0, $apres['taux']);                            // (attendu − reste) ÷ attendu = 300 ÷ 2 000
+        $this->assertSame($effectifAvant - 1, $this->service()->effectifsEtudiants($this->annee)['total']);
     }
 
     // ---- F5.1 Personnel ----
@@ -186,7 +207,7 @@ class M5TableauDeBordTest extends TestCase
         $this->paye($s3, 600);                                  // excédent de 50
         $this->paye($s4, 500000, 'CDF');                        // 200 USD
         $this->paye($s5, 300000, 'CDF', '2026-09-01');          // rapproché mais aucun taux à cette date : exclu et signalé
-        $this->paye($s1, 77, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu']);
+        $this->paye($s1, 77, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription']);
         $this->paye($s2, 90000, 'CDF', '2026-09-01', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'taux_manquant']);
         $this->paye($s2, 5, 'USD', '2026-11-03', ['statut_rapprochement' => 'non_rapproche']);
         $this->paye($s2, 999, 'USD', '2026-11-04', ['annule_le' => now(), 'motif_annulation' => 'test']);
@@ -202,7 +223,7 @@ class M5TableauDeBordTest extends TestCase
         $attendus = ['attendu' => 0, 'paye' => 0, 'reste' => 0, 'excedent' => 0];
         $parFaculte = [];
         $finance = app(SituationFinanciere::class);
-        foreach (Inscription::where('annee_academique_id', $this->annee->id)->whereHas('etudiant')->with('auditoire')->get() as $i) {
+        foreach (Inscription::where('annee_academique_id', $this->annee->id)->with('auditoire')->get() as $i) {
             $s = $finance->pourInscription($i);
             foreach ($attendus as $k => $_) {
                 $attendus[$k] += $s[$k];
@@ -231,6 +252,52 @@ class M5TableauDeBordTest extends TestCase
         // Valeurs de référence calculées à la main pour F2 : 500 + 50 attendus, 600 perçus, excédent 50.
         $f2 = collect($r['facultes'])->firstWhere('sigle', 'F2');
         $this->assertSame([55000, 60000, 0, 5000, 100.0], [$f2['attendu'], $f2['paye'], $f2['reste'], $f2['excedent'], $f2['taux']]);
+    }
+
+    /** H : le tableau de bord, pourAnnee et pourInscription restent la même source de vérité, décisions comprises. */
+    public function test_coherence_tableau_de_bord_et_situation_financiere_avec_toutes_les_decisions(): void
+    {
+        $this->jeuVarie();
+        $dep = \App\Models\Departement::create(['faculte_id' => $this->fac2->id, 'nom' => 'Département fictif']);
+        $audDep = Auditoire::create(['faculte_id' => $this->fac2->id, 'departement_id' => $dep->id, 'intitule' => 'Licence 2', 'niveau' => 'L2']);
+        $this->fraisPour($this->annee, $audDep, [100, 100]);
+        $this->connexe('Stage département', 30, ['faculte_id' => $this->fac2->id, 'departement_id' => $dep->id]);
+
+        $a = $this->eleve('H1', $audDep);                     // frais 200 + carte 50 + stage 30
+        $b = $this->eleve('H2', $this->aud2);                 // pas de stage (autre département)
+        $c = $this->eleve('H3', $this->aud3);                 // CDF
+        $d = $this->eleve('H4', $this->auditoire);
+        $this->paye($a, 37.5);                                // partiel, montant quelconque
+        $this->paye($a, 900);                                 // excédent
+        $this->paye($b, 123.45);
+        $this->paye($c, 777777, 'CDF');
+        $this->paye($d, 1);
+        $archive = $this->eleve('H5', $this->auditoire);
+        $this->paye($archive, 250);
+        $archive->delete();
+
+        $finance = app(SituationFinanciere::class);
+        $this->assertContains('Stage département', array_column($finance->pourInscription(Inscription::where('etudiant_id', $a->id)->firstOrFail())['connexes'], 'libelle'));
+        $this->assertNotContains('Stage département', array_column($finance->pourInscription(Inscription::where('etudiant_id', $b->id)->firstOrFail())['connexes'], 'libelle'));
+
+        $somme = ['attendu' => 0, 'paye' => 0, 'reste' => 0, 'excedent' => 0];
+        $lot = $finance->pourAnnee($this->annee);
+        $this->assertSame(Inscription::where('annee_academique_id', $this->annee->id)->count(), $lot->count()); // archivés compris
+        foreach ($lot as $r) {
+            $seul = $finance->pourInscription($r['inscription']);
+            foreach (['attendu', 'paye', 'reste', 'excedent', 'tranches_payees', 'tranches_total'] as $k) {
+                $this->assertSame($seul[$k], $r[$k], $k);
+            }
+            $this->assertSame(array_column($seul['tranches'], 'paye'), array_column($r['tranches'], 'paye'));
+            foreach ($somme as $k => $_) {
+                $somme[$k] += $seul[$k];
+            }
+        }
+        $total = $this->service()->recouvrement($this->annee)['total'];
+        foreach ($somme as $k => $v) {
+            $this->assertSame($v, $total[$k], "tableau de bord $k");
+        }
+        $this->assertSame(round(($total['attendu'] - $total['reste']) / $total['attendu'] * 100, 1), $total['taux']);
     }
 
     public function test_les_paiements_non_comptabilises_sont_signales(): void
@@ -310,7 +377,7 @@ class M5TableauDeBordTest extends TestCase
         $vide = AnneeAcademique::create(['libelle' => '2030-2031', 'debut' => '2030-10-01', 'fin' => '2031-07-31']);
         $r = $this->service()->recouvrement($vide);
 
-        $this->assertSame(0, $r['total']['inscrits']);
+        $this->assertSame(0, $r['total']['inscriptions']);
         $this->assertNull($r['total']['taux']);
         $this->assertNull(collect($r['facultes'])->firstWhere('sigle', 'FF')['taux']);
     }

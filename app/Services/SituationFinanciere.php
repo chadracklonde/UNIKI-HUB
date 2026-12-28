@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  * Calcul du reste à payer (F3.1 et F3.4), réutilisable par l'espace étudiant (M4) et le tableau de bord (M5).
  *
  * Pour une inscription (étudiant, année, auditoire) :
- *   attendu = frais de l'année pour l'auditoire (tranches) + frais connexes applicables (payés une seule fois)
+ *   attendu = frais de l'année pour l'auditoire (tranches) + frais connexes applicables (faculté, département et auditoire vides ou égaux ; payés une seule fois)
  *   payé    = paiements rapprochés et non annulés de cette année, convertis en USD
  *   reste   = attendu - payé (jamais négatif ; le surplus est donné à part dans « excedent »)
  * Tout est en centimes de la devise de référence (USD). Aucun taux inventé : sans taux pour la date,
@@ -46,7 +46,7 @@ class SituationFinanciere
     }
 
     /**
-     * Situation de toutes les inscriptions d'une année (étudiants archivés exclus), en lot : mêmes règles que
+     * Situation de toutes les inscriptions d'une année (étudiants archivés compris : leurs paiements comptent), en lot : mêmes règles que
      * pourInscription (c'est le même calcul), mais les frais sont lus une fois par auditoire, les paiements en une
      * requête et les taux une fois par (devise, date).
      *
@@ -58,7 +58,6 @@ class SituationFinanciere
         $this->memoEcheances = [];
         try {
             $inscriptions = Inscription::where('annee_academique_id', $annee->id)
-                ->whereHas('etudiant')
                 ->with(['anneeAcademique', 'auditoire'])->orderBy('id')->get();
             $paiements = Paiement::comptabilises()->where('annee_academique_id', $annee->id)
                 ->orderBy('date_paiement')->orderBy('id')->get()->groupBy('etudiant_id');
@@ -205,10 +204,7 @@ class SituationFinanciere
             }
         }
 
-        $connexesApplicables = FraisConnexe::where('annee_academique_id', $annee->id)
-            ->where(fn ($q) => $q->whereNull('faculte_id')->orWhere('faculte_id', $auditoire->faculte_id))
-            ->where(fn ($q) => $q->whereNull('auditoire_id')->orWhere('auditoire_id', $auditoire->id))
-            ->orderBy('id')->get();
+        $connexesApplicables = FraisConnexe::applicablesA($annee->id, $auditoire)->orderBy('id')->get();
 
         foreach ($connexesApplicables as $c) {
             $t = $taux($c->devise);

@@ -30,6 +30,49 @@ class M3ResteAPayerTest extends TestCase
         return app(SituationFinanciere::class)->pourInscription($this->inscription->fresh());
     }
 
+    // ---- Paiements partiels (décision de Chadrack) ----
+
+    public function test_une_tranche_peut_etre_partiellement_payee_avec_paye_et_du_par_tranche(): void
+    {
+        $this->paiementRapproche(150); // tranche 1 : 400 dus
+
+        $s = $this->situation();
+
+        $this->assertSame([15000, 0, 0], array_column($s['tranches'], 'paye'));
+        $this->assertSame([40000, 30000, 30000], array_column($s['tranches'], 'montant'));
+        $this->assertSame(['partiel', 'impaye', 'impaye'], array_column($s['tranches'], 'statut'));
+        $this->assertSame(0, $s['tranches_payees']);
+        $this->assertSame(85000, $s['reste']);
+    }
+
+    public function test_plusieurs_paiements_s_imputent_sur_plusieurs_tranches_dans_l_ordre(): void
+    {
+        $this->paiementRapproche(150, 'USD', '2026-11-01');
+        $this->paiementRapproche(300, 'USD', '2026-11-02'); // 450 au total : tranche 1 payée, 50 sur la tranche 2
+        $this->paiementRapproche(323.45, 'USD', '2026-11-03'); // 773,45 : tranche 2 payée (300), 73,45 sur la tranche 3
+
+        $s = $this->situation();
+
+        $this->assertSame([40000, 30000, 7345], array_column($s['tranches'], 'paye'));
+        $this->assertSame(['paye', 'paye', 'partiel'], array_column($s['tranches'], 'statut'));
+        $this->assertSame(2, $s['tranches_payees']);
+        $this->assertSame(100000 - 77345, $s['reste']);
+        $this->assertSame(0, $s['excedent']);
+    }
+
+    public function test_un_paiement_superieur_au_du_compte_en_entier_et_donne_un_excedent(): void
+    {
+        $this->paiementRapproche(1000);
+        $this->paiementRapproche(75.50, 'USD', '2026-11-02');
+
+        $s = $this->situation();
+
+        $this->assertSame(107550, $s['paye']);
+        $this->assertSame(0, $s['reste']);
+        $this->assertSame(7550, $s['excedent']);
+        $this->assertSame(3, $s['tranches_payees']);
+    }
+
     public function test_sans_paiement_tout_reste_a_payer(): void
     {
         $s = $this->situation();
@@ -197,6 +240,29 @@ class M3ResteAPayerTest extends TestCase
         $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
 
         $this->assertSame(50000, app(SituationFinanciere::class)->pourInscription($i)['attendu']); // 500 USD
+    }
+
+    /** Chadrack : le taux de l'époque s'applique, les anciens montants ne bougent pas. */
+    public function test_un_nouveau_taux_ne_change_ni_l_attendu_ni_le_percu_deja_converti(): void
+    {
+        $annee = AnneeAcademique::create(['libelle' => '2027-2028', 'debut' => '2027-10-01', 'fin' => '2028-07-31']);
+        TauxChange::where('devise_source', 'CDF')->update(['date_fin' => '2027-09-30']);
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0005, 'date_debut' => '2027-10-01', 'date_fin' => '2027-11-30']);
+        $this->fraisPour($annee, $this->auditoire, [1000000], 'CDF');
+        $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
+        $this->paiementRapproche(500000, 'CDF', '2027-10-20', ['annee_academique_id' => $annee->id]); // 250 USD
+        $service = app(SituationFinanciere::class);
+
+        $avant = $service->pourInscription($i);
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0001, 'date_debut' => '2027-12-01']);
+        $this->travelTo('2028-03-01');
+        $apres = $service->pourInscription($i);
+        $anciennes = $service->pourInscription($this->inscription->fresh()); // année 2026-2027 (frais en USD)
+
+        $this->assertSame(50000, $avant['attendu']);
+        $this->assertSame(25000, $avant['paye']);
+        $this->assertSame([$avant['attendu'], $avant['paye'], $avant['reste']], [$apres['attendu'], $apres['paye'], $apres['reste']]);
+        $this->assertSame(100000, $anciennes['attendu']);
     }
 
     public function test_frais_sans_taux_signales_et_non_comptes(): void

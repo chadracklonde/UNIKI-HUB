@@ -17,7 +17,6 @@ class ExportTableauDeBord implements Export, WithMultipleSheets
         $d = $this->d;
         $devise = $d['devise'];
         $euros = fn (int $c) => round($c / 100, 2);
-        $statuts = Etudiant::STATUTS;
 
         $synthese = [
             ['Université de Kindu – Tableau de bord du Comité', null],
@@ -40,7 +39,7 @@ class ExportTableauDeBord implements Export, WithMultipleSheets
         $synthese[] = ['Paiements non rapprochés', $nc['non_rapproches']];
         $synthese[] = ['Paiements rapprochés exclus (taux de change manquant)', $nc['sans_taux']];
         $synthese[] = ['Inscriptions dont un frais n\'a pas de taux de change', $nc['frais_sans_taux']];
-        $synthese[] = ['Paiements rapprochés d\'étudiants archivés (non comptés)', $nc['etudiants_archives']];
+        $synthese[] = ['Paiements rapprochés d\'étudiants archivés (comptés dans le recouvrement)', $nc['etudiants_archives']];
 
         $groupes = $d['personnel']['groupes'];
         $entetesGroupes = array_map(fn ($g) => $g['libelle'], $groupes);
@@ -48,14 +47,14 @@ class ExportTableauDeBord implements Export, WithMultipleSheets
 
         return [
             new FeuilleTableau('Synthèse', ['Indicateur', 'Valeur'], $synthese),
-            new FeuilleTableau('Étudiants par faculté', ['Faculté', 'Sigle', 'Total', ...array_values($statuts)],
-                array_map(fn ($f) => [$f['faculte'], $f['sigle'], $f['total'], ...array_map(fn ($s) => $f['statuts'][$s] ?? 0, array_keys($statuts))], $d['etudiants']['facultes'])),
+            new FeuilleTableau('Étudiants inscrits par faculté', ['Faculté', 'Sigle', 'Inscrits'],
+                array_map(fn ($f) => [$f['faculte'], $f['sigle'], $f['total']], $d['etudiants']['facultes'])),
             new FeuilleTableau('Personnel par catégorie', ['Catégorie', 'Effectif'], array_map(fn ($c) => [$c['libelle'], $c['effectif']], $d['personnel']['categories'])),
             new FeuilleTableau('Personnel par service', ['Service', ...$entetesGroupes, 'Total'], $ventiler($d['personnel']['par_service'])),
             new FeuilleTableau('Personnel par faculté', ['Faculté', ...$entetesGroupes, 'Total'], $ventiler($d['personnel']['par_faculte'])),
             new FeuilleTableau('Personnel par statut', ['Statut', ...$entetesGroupes, 'Total'], $ventiler($d['personnel']['par_statut'])),
-            new FeuilleTableau('Recouvrement', ['Faculté', 'Inscrits', "Attendu ($devise)", "Perçu ($devise)", "Reste ($devise)", "Excédent ($devise)", 'Taux (%)'],
-                array_map(fn ($f) => [$f['faculte'], $f['inscrits'], $euros($f['attendu']), $euros($f['paye']), $euros($f['reste']), $euros($f['excedent']), $f['taux']], $d['recouvrement']['facultes'])),
+            new FeuilleTableau('Recouvrement', ['Faculté', 'Inscriptions', "Attendu ($devise)", "Perçu ($devise)", "Reste ($devise)", "Excédent ($devise)", 'Taux (%)'],
+                array_map(fn ($f) => [$f['faculte'], $f['inscriptions'], $euros($f['attendu']), $euros($f['paye']), $euros($f['reste']), $euros($f['excedent']), $f['taux']], $d['recouvrement']['facultes'])),
             new FeuilleTableau('Évolution', ['Année académique', 'Étudiants', "Attendu ($devise)", "Perçu ($devise)", "Reste ($devise)", 'Taux (%)'],
                 array_map(fn ($e) => [$e['annee'], $e['etudiants'], $euros($e['attendu']), $euros($e['paye']), $euros($e['reste']), $e['taux']], $d['evolution'])),
         ];

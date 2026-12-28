@@ -7,15 +7,15 @@
     $groupes = $d['personnel']['groupes'];
     $nc = $d['recouvrement']['non_comptabilise'];
 @endphp
-<h2>Étudiants par faculté et par statut</h2>
+<h2>Étudiants inscrits par faculté</h2>
 <table class="t">
-    <tr><th>Faculté</th><th class="n">Total</th>@foreach (Etudiant::STATUTS as $s)<th class="n">{{ $s }}</th>@endforeach</tr>
+    <tr><th>Faculté</th><th class="n">Inscrits</th></tr>
     @forelse ($d['etudiants']['facultes'] as $f)
-        <tr><td>{{ $f['faculte'] }}</td><td class="n">{{ $f['total'] }}</td>@foreach (array_keys(Etudiant::STATUTS) as $s)<td class="n">{{ $f['statuts'][$s] ?? 0 }}</td>@endforeach</tr>
+        <tr><td>{{ $f['faculte'] }}</td><td class="n">{{ $f['total'] }}</td></tr>
     @empty
-        <tr><td colspan="{{ 2 + count(Etudiant::STATUTS) }}">Aucune faculté.</td></tr>
+        <tr><td colspan="2">Aucune faculté.</td></tr>
     @endforelse
-    <tr class="total"><td>Total</td><td class="n">{{ $d['etudiants']['total'] }}</td>@foreach (array_keys(Etudiant::STATUTS) as $s)<td class="n">{{ $d['etudiants']['statuts'][$s] ?? 0 }}</td>@endforeach</tr>
+    <tr class="total"><td>Total</td><td class="n">{{ $d['etudiants']['total'] }}</td></tr>
 </table>
 
 <h2>Personnel par catégorie</h2>
@@ -39,12 +39,12 @@
 
 <h2>Recouvrement des frais par faculté ({{ $devise }})</h2>
 <table class="t">
-    <tr><th>Faculté</th><th class="n">Inscrits</th><th class="n">Attendu</th><th class="n">Perçu</th><th class="n">Reste à payer</th><th class="n">Taux</th></tr>
+    <tr><th>Faculté</th><th class="n">Inscriptions</th><th class="n">Attendu</th><th class="n">Perçu</th><th class="n">Reste à payer</th><th class="n">Taux</th></tr>
     @foreach ($d['recouvrement']['facultes'] as $f)
-        <tr><td>{{ $f['faculte'] }}</td><td class="n">{{ $f['inscrits'] }}</td><td class="n">{{ $m($f['attendu']) }}</td><td class="n">{{ $m($f['paye']) }}</td><td class="n">{{ $m($f['reste']) }}</td><td class="n">{{ $pct($f['taux']) }}</td></tr>
+        <tr><td>{{ $f['faculte'] }}</td><td class="n">{{ $f['inscriptions'] }}</td><td class="n">{{ $m($f['attendu']) }}</td><td class="n">{{ $m($f['paye']) }}</td><td class="n">{{ $m($f['reste']) }}</td><td class="n">{{ $pct($f['taux']) }}</td></tr>
     @endforeach
     @php $t = $d['recouvrement']['total']; @endphp
-    <tr class="total"><td>Total</td><td class="n">{{ $t['inscrits'] }}</td><td class="n">{{ $m($t['attendu']) }}</td><td class="n">{{ $m($t['paye']) }}</td><td class="n">{{ $m($t['reste']) }}</td><td class="n">{{ $pct($t['taux']) }}</td></tr>
+    <tr class="total"><td>Total</td><td class="n">{{ $t['inscriptions'] }}</td><td class="n">{{ $m($t['attendu']) }}</td><td class="n">{{ $m($t['paye']) }}</td><td class="n">{{ $m($t['reste']) }}</td><td class="n">{{ $pct($t['taux']) }}</td></tr>
 </table>
 <div class="note">Taux = part de l'attendu couverte (les excédents de paiement, {{ $m($t['excedent']) }} au total, ne sont pas comptés).</div>
 
@@ -54,7 +54,7 @@
     <tr><td>Paiements non rapprochés</td><td class="n">{{ $nc['non_rapproches'] }}</td></tr>
     <tr><td>Paiements rapprochés exclus : taux de change manquant</td><td class="n">{{ $nc['sans_taux'] }}</td></tr>
     <tr><td>Inscriptions dont un frais n'a pas de taux de change</td><td class="n">{{ $nc['frais_sans_taux'] }}</td></tr>
-    <tr><td>Paiements rapprochés d'étudiants archivés (non comptés)</td><td class="n">{{ $nc['etudiants_archives'] }}</td></tr>
+    <tr><td>Paiements rapprochés d'étudiants archivés (comptés dans le recouvrement)</td><td class="n">{{ $nc['etudiants_archives'] }}</td></tr>
 </table>
 
 <h2>Évolution par année académique</h2>
