@@ -6,7 +6,7 @@
 
 | Rôle | Accès |
 | --- | --- |
-| `super_admin` | tout : créer, modifier, archiver, restaurer, exporter, paramétrer |
+| `super_admin` | tout : créer, modifier, archiver, restaurer, importer, exporter, paramétrer |
 | `comite` | liste générale en **lecture seule** + export Excel ; aucun paramétrage, aucun écran étudiant |
 | `chef_de_service` | **uniquement le personnel de son service**, en lecture seule + export de son service. Son compte est relié à sa propre fiche (champ « Compte utilisateur lié ») et c'est le service de cette fiche qui fait foi. Sans fiche ou sans service, il ne voit rien. |
 | `scolarite`, `etudiant`, `personnel`, `controle_recus` | aucun accès au personnel |
@@ -29,6 +29,10 @@ Le préfixe vient de la catégorie (`prefixe_matricule`). Le reste est défini p
 
 Bouton **Exporter (Excel)** sur la liste : colonnes matricule, nom, postnom, prénom, sexe, catégorie, groupe, grade, fonction, statut, date d'entrée, service, faculté. Le comité choisit un service ou prend la liste générale ; le chef de service obtient toujours son service. Les fiches archivées ne sont pas exportées.
 
+## Import Excel / CSV
+
+Bouton **Importer (Excel)** (super administrateur seulement) : voir `docs/import-personnel.md` (colonnes, doublons, limites de 2 Mo et 2 000 lignes).
+
 ## Pas encore construit (à confirmer dans le cahier)
 
-Affectation des enseignants aux cours (`affectations_cours`), consultation par un membre du personnel de sa propre fiche (le lien `user_id` est prêt), import Excel du personnel.
+Affectation des enseignants aux cours (`affectations_cours`), consultation par un membre du personnel de sa propre fiche (le lien `user_id` est prêt).

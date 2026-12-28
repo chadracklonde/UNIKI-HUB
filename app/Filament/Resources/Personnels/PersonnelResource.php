@@ -141,10 +141,10 @@ class PersonnelResource extends Resource
             Section::make('Rattachement')->description('Un service, une faculté, ou les deux : au moins l\'un des deux.')->columns(2)->schema([
                 Select::make('service_id')->label('Service')->searchable()->live()
                     ->options(fn () => Service::where('actif', true)->orderBy('nom')->pluck('nom', 'id'))
-                    ->required(fn ($get) => blank($get('faculte_id'))),
+                    ->required(fn ($get) => ! Personnel::aUnRattachement(null, $get('faculte_id'))),
                 Select::make('faculte_id')->label('Faculté')->searchable()->live()
                     ->options(fn () => Faculte::where('actif', true)->orderBy('nom')->pluck('nom', 'id'))
-                    ->required(fn ($get) => blank($get('service_id'))),
+                    ->required(fn ($get) => ! Personnel::aUnRattachement($get('service_id'), null)),
                 Select::make('user_id')->label('Compte utilisateur lié')
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search) => User::where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->limit(30)->pluck('name', 'id'))
