@@ -23,11 +23,13 @@ class DatabaseSeeder extends Seeder
         Devise::firstOrCreate(['code' => 'USD'], ['nom' => 'Dollar américain', 'symbole' => '$', 'reference' => true]);
         Devise::firstOrCreate(['code' => 'CDF'], ['nom' => 'Franc congolais', 'symbole' => 'FC', 'reference' => false]);
 
-        // Formats de matricule : à définir par le super administrateur (vides tant que non décidés).
-        Parametre::firstOrCreate(['cle' => 'matricule_etudiant_format'], ['description' => "Format des matricules des étudiants (à définir)"]);
-        Parametre::firstOrCreate(['cle' => 'matricule_personnel_format'], ['description' => "Format des matricules du personnel (le préfixe vient de la catégorie)"]);
+        // Matricules : saisis à la main (aucun format imposé). Ces réglages, vides, sont facultatifs : s'ils sont
+        // renseignés, la génération automatique est possible ; vides, la saisie du matricule est obligatoire.
+        Parametre::firstOrCreate(['cle' => 'matricule_etudiant_format'], ['description' => "Format des matricules des étudiants (facultatif : vide = saisie manuelle)"]);
+        Parametre::firstOrCreate(['cle' => 'matricule_personnel_format'], ['description' => "Format des matricules du personnel (facultatif : vide = saisie manuelle ; le préfixe vient de la catégorie)"]);
 
-        // Préfixe du numéro des reçus officiels PDF de l'espace étudiant (vide tant que non décidé).
-        Parametre::firstOrCreate(['cle' => 'recu_officiel_prefixe'], ['description' => "Préfixe du numéro des reçus officiels PDF (ex. « UK-R- » ; le numéro suit l'identifiant du paiement)"]);
+        // Préfixe du numéro des reçus officiels PDF : « UNIKI- » à la création SEULEMENT. Une valeur existante
+        // (même vide, même modifiée par le super administrateur) n'est jamais remplacée par un nouveau passage.
+        Parametre::firstOrCreate(['cle' => 'recu_officiel_prefixe'], ['valeur' => 'UNIKI-', 'description' => "Préfixe du numéro des reçus officiels PDF (le numéro suit : identifiant du paiement sur 6 chiffres, ex. « UNIKI-000123 »)"]);
     }
 }

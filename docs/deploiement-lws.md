@@ -52,7 +52,7 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 
 - Dans `.env` de production : `SESSION_SECURE_COOKIE=true` (cookie de session limité au HTTPS) et `SESSION_LIFETIME` à ajuster si besoin (120 minutes par défaut).
 - Dépôt de reçus : réglages PHP `upload_max_filesize` et `post_max_size` à 6 Mo au moins (la limite applicative est de 5 Mo) ; extension `fileinfo` obligatoire, `gd` (et `exif`) recommandées pour réduire les photos.
-- Relancer `php artisan db:seed --force` après la mise à jour (crée le réglage `recu_officiel_prefixe` sans toucher aux autres), puis `php artisan migrate --force`.
+- Relancer `php artisan db:seed --force` après la mise à jour (crée le réglage `recu_officiel_prefixe`, valeur « UNIKI- », seulement s'il est absent ; ne modifie aucun réglage existant), puis `php artisan migrate --force`.
 - Le dossier `storage/app/private` (reçus déposés) doit être inclus dans les sauvegardes et ne jamais être sous `public/`.
 
 ## Règles

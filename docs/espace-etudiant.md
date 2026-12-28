@@ -50,7 +50,7 @@ Champs : fichier, référence du reçu, montant, devise (devises actives), date 
 
 Pour tout paiement **rapproché et non annulé** : PDF (DomPDF, format A5) aux couleurs de l'Université (bleu `#0D1C9E`, jaune `#FFE600`, logo) avec numéro de reçu, matricule, nom, année, auditoire, date, référence du paiement, montant dans la devise d'origine et, si converti, l'équivalent USD (même conversion que le reste à payer, `SituationFinanciere::enReference`).
 
-**Numéro du reçu** (format *à confirmer*) : `<préfixe><identifiant du paiement sur 6 chiffres>`, stable. Le préfixe se règle dans *Administration → Réglages → `recu_officiel_prefixe`* (vide tant qu'il n'est pas décidé : le numéro est alors seulement `000123`). Le réglage est créé par `php artisan db:seed --force` (sans risque : il ne modifie pas les réglages existants).
+**Numéro du reçu** : `<préfixe><identifiant du paiement sur 6 chiffres>`, stable, par exemple `UNIKI-000123`. Le préfixe est le réglage `recu_officiel_prefixe` (*Administration → Réglages*). `php artisan db:seed --force` le crée avec la valeur `UNIKI-` **seulement s'il n'existe pas** : une valeur existante, même vide ou modifiée, n'est jamais remplacée. *Sur une installation où le réglage existait déjà vide, le renseigner à la main dans Réglages.*
 
 ## Situation financière affichée
 
