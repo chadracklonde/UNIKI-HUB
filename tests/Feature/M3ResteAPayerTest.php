@@ -232,19 +232,56 @@ class M3ResteAPayerTest extends TestCase
         $fraisPasses->fresh()->update(['montant_total' => 999]);
     }
 
-    public function test_frais_en_cdf_convertis_au_taux_du_debut_d_annee(): void
+    /** Décision de Chadrack : les frais en CDF sont convertis « selon le taux du jour » (le jour du calcul). */
+    public function test_frais_en_cdf_convertis_au_taux_du_jour(): void
     {
         $annee = AnneeAcademique::create(['libelle' => '2027-2028', 'debut' => '2027-10-01', 'fin' => '2028-07-31']);
+        TauxChange::where('devise_source', 'CDF')->update(['date_fin' => '2027-09-30']);
         TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0005, 'date_debut' => '2027-10-01']);
         $this->fraisPour($annee, $this->auditoire, [1000000], 'CDF');
         $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
 
-        $this->assertSame(50000, app(SituationFinanciere::class)->pourInscription($i)['attendu']); // 500 USD
+        $this->travelTo('2027-11-15');
+
+        $this->assertSame(50000, app(SituationFinanciere::class)->pourInscription($i)['attendu']); // 500 USD au taux du jour (0,0005)
     }
 
-    public function test_frais_sans_taux_signales_et_non_comptes(): void
+    public function test_le_changement_du_taux_du_jour_change_l_attendu_en_cdf_mais_pas_les_paiements_deja_convertis(): void
     {
-        $annee = AnneeAcademique::create(['libelle' => '2025-2026', 'debut' => '2025-10-01', 'fin' => '2026-07-31']); // avant le premier taux
+        $annee = AnneeAcademique::create(['libelle' => '2027-2028', 'debut' => '2027-10-01', 'fin' => '2028-07-31']);
+        TauxChange::where('devise_source', 'CDF')->update(['date_fin' => '2027-09-30']);
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0005, 'date_debut' => '2027-10-01', 'date_fin' => '2027-11-30']);
+        $this->fraisPour($annee, $this->auditoire, [1000000], 'CDF');
+        $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
+        $this->paiementRapproche(500000, 'CDF', '2027-10-20', ['annee_academique_id' => $annee->id]); // payé : 250 USD (taux du 20/10)
+        $service = app(SituationFinanciere::class);
+
+        $this->travelTo('2027-11-15');
+        $avant = $service->pourInscription($i);
+
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0004, 'date_debut' => '2027-12-01']);
+        $this->travelTo('2027-12-10');
+        $apres = $service->pourInscription($i);
+
+        $this->assertSame(50000, $avant['attendu']);
+        $this->assertSame(40000, $apres['attendu']);          // l'attendu suit le taux du jour
+        $this->assertSame(25000, $avant['paye']);
+        $this->assertSame(25000, $apres['paye']);              // le paiement garde le taux de sa date
+        $this->assertSame(25000, $avant['reste']);
+        $this->assertSame(15000, $apres['reste']);
+    }
+
+    public function test_frais_connexe_en_cdf_converti_au_taux_du_jour(): void
+    {
+        $this->connexe('Carte CDF', 100000, [], null, 'CDF'); // taux du jour 0,0004 : 40 USD
+
+        $this->assertSame(104000, $this->situation()['attendu']); // 1 000 USD + 40 USD
+    }
+
+    public function test_frais_sans_taux_du_jour_signales_et_non_comptes(): void
+    {
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026', 'debut' => '2025-10-01', 'fin' => '2026-07-31']);
+        TauxChange::query()->delete();
         $this->fraisPour($annee, $this->auditoire, [1000000], 'CDF');
         $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
 

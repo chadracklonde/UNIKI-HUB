@@ -20,8 +20,9 @@ use Illuminate\Support\Collection;
  *   payé    = paiements rapprochés et non annulés de cette année, convertis en USD
  *   reste   = attendu - payé (jamais négatif ; le surplus est donné à part dans « excedent »)
  * Tout est en centimes de la devise de référence (USD). Aucun taux inventé : sans taux pour la date,
- * le paiement est exclu et signalé. Les frais en devise non-référence sont convertis au taux en vigueur
- * le premier jour de l'année académique (règle à confirmer).
+ * le paiement est exclu et signalé. Les paiements en CDF sont convertis au taux de leur date de paiement ;
+ * les frais en devise non-référence sont convertis « selon le taux du jour » (décision de Chadrack) : le taux en
+ * vigueur le jour du calcul. Conséquence assumée : l'attendu d'une année, même clôturée, peut bouger avec le taux du jour.
  *
  * Imputation (règle proposée, à confirmer) : les paiements désignant un frais connexe s'imputent d'abord
  * sur ce frais ; tout le reste s'impute dans l'ordre des tranches (frais par id, puis numéro de tranche),
@@ -179,8 +180,10 @@ class SituationFinanciere
         $tranches = [];
         $connexes = [];
 
-        $taux = function (string $devise) use ($annee, $reference): ?string {
-            return $devise === $reference ? '1' : TauxChange::pour($devise, $reference, $annee->debut);
+        // Décision de Chadrack : les frais en CDF sont convertis « selon le taux du jour » (jour du calcul).
+        $jour = now()->toDateString();
+        $taux = function (string $devise) use ($jour, $reference): ?string {
+            return $devise === $reference ? '1' : TauxChange::pour($devise, $reference, $jour);
         };
 
         $frais = Frais::with('tranches')->where('annee_academique_id', $annee->id)
@@ -189,7 +192,7 @@ class SituationFinanciere
         foreach ($frais as $f) {
             $t = $taux($f->devise);
             if ($t === null) {
-                $alertes[] = "Taux de change {$f->devise}→{$reference} manquant au ".$annee->debut->format('d/m/Y')." : « {$f->libelle} » non comptabilisé.";
+                $alertes[] = "Taux de change {$f->devise}→{$reference} manquant au ".now()->format('d/m/Y')." : « {$f->libelle} » non comptabilisé.";
 
                 continue;
             }
@@ -213,7 +216,7 @@ class SituationFinanciere
         foreach ($connexesApplicables as $c) {
             $t = $taux($c->devise);
             if ($t === null) {
-                $alertes[] = "Taux de change {$c->devise}→{$reference} manquant au ".$annee->debut->format('d/m/Y')." : « {$c->libelle} » non comptabilisé.";
+                $alertes[] = "Taux de change {$c->devise}→{$reference} manquant au ".now()->format('d/m/Y')." : « {$c->libelle} » non comptabilisé.";
 
                 continue;
             }
