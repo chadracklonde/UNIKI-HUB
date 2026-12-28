@@ -1,6 +1,6 @@
 # Importer la liste des étudiants (module M1)
 
-Écran **Étudiants → Importer (Excel)**, réservé à la scolarité et au super administrateur. Fichier Excel (`.xlsx`) ou CSV, 5 Mo au plus. Une ligne = un étudiant et son inscription pour l'année académique choisie.
+Écran **Étudiants → Importer (Excel)**, réservé à la scolarité, au super administrateur et au Service Numérique. Fichier Excel (`.xlsx`) ou CSV, 5 Mo au plus. Une ligne = un étudiant et son inscription pour l'année académique choisie.
 
 Première ligne = en-têtes, dans cet ordre ou non :
 

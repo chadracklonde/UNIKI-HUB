@@ -6,9 +6,9 @@ Page d'accueil du panneau (**Tableau de bord**), avec un sélecteur d'**année a
 
 | Rôle | Accès |
 | --- | --- |
-| `comite`, `super_admin` | tableau de bord et exports (le comité garde aussi la liste générale du personnel en lecture seule, voir `docs/personnel.md`) |
+| `comite`, `super_admin`, `service_numerique` | tableau de bord et exports (le comité garde aussi la liste générale du personnel en lecture seule, voir `docs/personnel.md`) |
 | `scolarite`, `controle_recus`, `chef_de_service` | pas de tableau de bord : leur accueil ne montre que leur compte |
-| `service_numerique`, `etudiant`, `personnel` | pas d'accès au panneau |
+| `etudiant`, `personnel` | pas d'accès au panneau |
 
 Le menu du comité ne contient que **Tableau de bord** et **Personnel** : rien du paramétrage, des fiches étudiants, des paiements ni des reçus. Le tableau de bord et les exports ne contiennent que des **totaux** : aucune fiche individuelle, aucun nom d'étudiant ou de membre du personnel.
 

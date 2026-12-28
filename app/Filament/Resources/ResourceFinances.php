@@ -13,7 +13,7 @@ abstract class ResourceFinances extends Resource
 {
     public static function canAccess(): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'controle_recus']) ?? false;
+        return auth()->user()?->aUnRoleOuAdmin('controle_recus') ?? false;
     }
 
     public static function canCreate(): bool { return false; }

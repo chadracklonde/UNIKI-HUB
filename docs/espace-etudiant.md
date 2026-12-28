@@ -25,8 +25,8 @@ Pages légères (Blade, une seule feuille de style de 6 Ko, **aucun JavaScript**
 
 **Pas de réinitialisation par e-mail** (aucun service d'e-mail n'est prévu ; le cahier demande une réinitialisation « sécurisée », pas un envoi automatique). La première connexion et le « mot de passe oublié » passent par la scolarité :
 
-- **Super administrateur** : *Scolarité → Étudiants → Ouvrir la fiche → « Créer le compte de l'étudiant »* (ou « Réinitialiser le mot de passe »). Un mot de passe temporaire **aléatoire** (10 caractères, sans caractères ambigus) s'affiche **une seule fois** en haut de la page ; il n'est ni en base, ni en cache, ni en session, ni dans le journal. À remettre à l'étudiant en main propre. « Masquer » ou un rechargement l'efface.
-- **Service Numérique** (accès SSH) : `php artisan etudiants:compte MATRICULE` (même effet, mot de passe affiché une fois dans le terminal). *Le Service Numérique n'a pas accès au panneau (décision de M0) ; la ligne de commande est donc son outil.*
+- **Scolarité, super administrateur et Service Numérique** : *Scolarité → Étudiants → Ouvrir la fiche → « Créer le compte de l'étudiant »* (ou « Réinitialiser le mot de passe »). Un mot de passe temporaire **aléatoire** (10 caractères, sans caractères ambigus) s'affiche **une seule fois** en haut de la page ; il n'est ni en base, ni en cache, ni en session, ni dans le journal. À remettre à l'étudiant en main propre. « Masquer » ou un rechargement l'efface.
+- **Service Numérique** (accès SSH) : `php artisan etudiants:compte MATRICULE` (même effet, mot de passe affiché une fois dans le terminal). Le Service Numérique a aussi les mêmes droits que le super administrateur dans le panneau (voir « Rôles et droits » ci-dessous).
 - Un compte à la fois : **aucune création en masse**, aucun mot de passe par défaut. À sa première connexion, l'étudiant doit choisir un mot de passe (10 caractères au moins, lettres et chiffres, différent du temporaire et du matricule) ; les autres appareils connectés sont déconnectés.
 - Un compte lié à une fiche mais portant d'autres rôles (ex. administrateur) n'est jamais réinitialisé par cette action.
 

@@ -1,6 +1,6 @@
 # Importer la liste du personnel (module M2)
 
-Écran **Personnel → Personnel → Importer (Excel)**, réservé au **super administrateur** (comme la saisie du personnel : le comité et les chefs de service ne voient pas le bouton). Le bouton **Modèle de fichier** télécharge un classeur avec les en-têtes et deux lignes d'exemple **fictives**.
+Écran **Personnel → Personnel → Importer (Excel)**, réservé au **super administrateur et au Service Numérique** (comme la saisie du personnel : le comité et les chefs de service ne voient pas le bouton). Le bouton **Modèle de fichier** télécharge un classeur avec les en-têtes et deux lignes d'exemple **fictives**.
 
 Une ligne = une fiche. Fichier Excel (`.xlsx`) ou CSV (virgule). Les valeurs sont lues comme du **texte brut** : aucune formule n'est jamais évaluée.
 

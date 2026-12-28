@@ -9,7 +9,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 
-/** Créer ou réinitialiser le compte de l'espace étudiant (super administrateur). Le mot de passe n'est montré qu'une fois. */
+/** Créer ou réinitialiser le compte de l'espace étudiant (scolarité, super administrateur, Service Numérique). Le mot de passe n'est montré qu'une fois. */
 class CompteEtudiantAction
 {
     public static function make(): Action

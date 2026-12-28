@@ -6,7 +6,7 @@
 
 | Rôle | Accès |
 | --- | --- |
-| `super_admin` | tout : créer, modifier, archiver, restaurer, importer, exporter, paramétrer |
+| `super_admin`, `service_numerique` | tout : créer, modifier, archiver, restaurer, importer, exporter, paramétrer |
 | `comite` | liste générale en **lecture seule** + export Excel ; aucun paramétrage, aucun écran étudiant |
 | `chef_de_service` | **uniquement le personnel de son service**, en lecture seule + export de son service. Son compte est relié à sa propre fiche (champ « Compte utilisateur lié ») et c'est le service de cette fiche qui fait foi. Sans fiche ou sans service, il ne voit rien. |
 | `scolarite`, `etudiant`, `personnel`, `controle_recus` | aucun accès au personnel |
