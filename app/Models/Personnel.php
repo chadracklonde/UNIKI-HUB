@@ -15,6 +15,8 @@ class Personnel extends Model
 
     public const SEXES = ['M' => 'Masculin', 'F' => 'Féminin'];
 
+    public const MESSAGE_RATTACHEMENT = 'Rattachement manquant : indiquer au moins un service ou une faculté.';
+
     protected $table = 'personnels';
 
     protected $fillable = [
@@ -30,6 +32,12 @@ class Personnel extends Model
     public function service(): BelongsTo { return $this->belongsTo(Service::class); }
     public function faculte(): BelongsTo { return $this->belongsTo(Faculte::class); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
+
+    /** Règle de rattachement (saisie manuelle et import) : au moins un service ou une faculté. */
+    public static function aUnRattachement(mixed $serviceId, mixed $faculteId): bool
+    {
+        return filled($serviceId) || filled($faculteId);
+    }
 
     public function getNomCompletAttribute(): string
     {
