@@ -242,6 +242,29 @@ class M3ResteAPayerTest extends TestCase
         $this->assertSame(50000, app(SituationFinanciere::class)->pourInscription($i)['attendu']); // 500 USD
     }
 
+    /** Chadrack : le taux de l'époque s'applique, les anciens montants ne bougent pas. */
+    public function test_un_nouveau_taux_ne_change_ni_l_attendu_ni_le_percu_deja_converti(): void
+    {
+        $annee = AnneeAcademique::create(['libelle' => '2027-2028', 'debut' => '2027-10-01', 'fin' => '2028-07-31']);
+        TauxChange::where('devise_source', 'CDF')->update(['date_fin' => '2027-09-30']);
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0005, 'date_debut' => '2027-10-01', 'date_fin' => '2027-11-30']);
+        $this->fraisPour($annee, $this->auditoire, [1000000], 'CDF');
+        $i = $this->inscrire($this->etudiant, $annee, $this->auditoire);
+        $this->paiementRapproche(500000, 'CDF', '2027-10-20', ['annee_academique_id' => $annee->id]); // 250 USD
+        $service = app(SituationFinanciere::class);
+
+        $avant = $service->pourInscription($i);
+        TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0001, 'date_debut' => '2027-12-01']);
+        $this->travelTo('2028-03-01');
+        $apres = $service->pourInscription($i);
+        $anciennes = $service->pourInscription($this->inscription->fresh()); // année 2026-2027 (frais en USD)
+
+        $this->assertSame(50000, $avant['attendu']);
+        $this->assertSame(25000, $avant['paye']);
+        $this->assertSame([$avant['attendu'], $avant['paye'], $avant['reste']], [$apres['attendu'], $apres['paye'], $apres['reste']]);
+        $this->assertSame(100000, $anciennes['attendu']);
+    }
+
     public function test_frais_sans_taux_signales_et_non_comptes(): void
     {
         $annee = AnneeAcademique::create(['libelle' => '2025-2026', 'debut' => '2025-10-01', 'fin' => '2026-07-31']); // avant le premier taux
