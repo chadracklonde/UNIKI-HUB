@@ -57,6 +57,9 @@ caption { text-align: left; font-weight: 700; padding: 0 0 .4rem; color: var(--b
 .badge.neutre { background: #e5e7eb; color: #374151; border-color: #9ca3af; }
 
 form .champ { margin-bottom: 1rem; }
+fieldset.champ { border: 1px solid var(--gris); border-radius: .5rem; padding: .75rem; margin-inline: 0; min-width: 0; }
+fieldset.champ > legend { font-weight: 600; padding: 0 .25rem; }
+fieldset.champ > .champ:last-child { margin-bottom: 0; }
 label { display: block; font-weight: 600; margin-bottom: .25rem; }
 .aide { display: block; font-size: .85rem; color: var(--gris); font-weight: 400; }
 input[type=text], input[type=password], input[type=number], input[type=date], input[type=file], select { width: 100%; font: inherit; padding: .65rem .7rem; border: 2px solid #6b7280; border-radius: 8px; background: #fff; min-height: 46px; }

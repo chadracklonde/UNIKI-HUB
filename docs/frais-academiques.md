@@ -44,7 +44,7 @@ Un paiement en écart reste **exclu du reste à payer** tant qu'il n'est pas rap
 
 ## Saisie manuelle avec preuve jointe
 
-Finances → Paiements → Saisir : le service de contrôle des reçus et le super administrateur peuvent **joindre la preuve** (photo ou scan) : JPEG, PNG, WebP ou PDF, 5 Mo au plus, type vérifié sur le contenu, stocké sur le disque privé sous un nom aléatoire (jamais dans `public/`). Les photos sont réduites automatiquement (1 600 px, métadonnées retirées) avec le même service que l'espace étudiant. Sur téléphone, le champ propose l'appareil photo (`capture`). La preuve crée un **reçu validé**, lié au paiement, au nom de l'utilisateur qui saisit ; l'action est journalisée. Un fichier déjà enregistré (empreinte SHA-256) est refusé, et le paiement n'est alors pas créé.
+Finances → Paiements → Saisir : le service de contrôle des reçus et le super administrateur peuvent **joindre la preuve** (photo ou scan) : JPEG, PNG, WebP ou PDF, 5 Mo au plus, type vérifié sur le contenu, stocké sur le disque privé sous un nom aléatoire (jamais dans `public/`). Les photos sont réduites automatiquement (1 600 px, métadonnées retirées) avec le même service que l'espace étudiant. Le champ accepte photo **et** PDF dans un même sélecteur (Filament `FileUpload`), **sans** attribut `capture` (il peut empêcher de choisir un PDF sur certains téléphones) ; sur téléphone, le sélecteur du système propose en général l'appareil photo ou les fichiers. La preuve crée un **reçu validé**, lié au paiement, au nom de l'utilisateur qui saisit ; l'action est journalisée. Un fichier déjà enregistré (empreinte SHA-256) est refusé, et le paiement n'est alors pas créé.
 
 ## Pas encore construit
 

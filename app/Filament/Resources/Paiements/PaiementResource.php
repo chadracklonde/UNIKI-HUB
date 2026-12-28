@@ -67,11 +67,11 @@ class PaiementResource extends ResourceFinances
             TextInput::make('reference_banque')->label('Référence banque (facultative)')->unique(ignoreRecord: true),
             FileUpload::make('preuve')
                 ->label('Preuve du paiement (photo ou scan, facultative)')
-                ->helperText('JPEG, PNG, WebP ou PDF, 5 Mo au plus. Les photos sont réduites automatiquement (1 600 px) ; sur téléphone, le champ ouvre l\'appareil photo.')
+                ->helperText('Photo (JPEG, PNG, WebP) ou PDF, 5 Mo au plus. Les photos sont réduites automatiquement (1 600 px). Sur téléphone, le sélecteur propose l\'appareil photo ou les fichiers.')
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
                 ->maxSize(DepotRecu::TAILLE_MAX_KO)
-                ->storeFiles(false) // le fichier est traité et rangé par PreuvePaiement (disque privé, nom aléatoire)
-                ->extraInputAttributes(['capture' => 'environment']),
+                ->storeFiles(false), // le fichier est traité et rangé par PreuvePaiement (disque privé, nom aléatoire)
+            // Pas d'attribut `capture` : il peut empêcher de choisir un PDF sur certains téléphones (décision de Chadrack : photo OU PDF).
             Select::make('frais_connexe_id')->label('Frais connexe visé (facultatif)')
                 ->options(fn () => FraisConnexe::with('anneeAcademique')->orderByDesc('annee_academique_id')->get()
                     ->mapWithKeys(fn ($c) => [$c->id => "{$c->libelle} ({$c->anneeAcademique->libelle})"])->all()),

@@ -136,4 +136,16 @@ class M4AccessibiliteTest extends TestCase
         $this->assertStringContainsString('<a href="#reference">', $html);
         $this->assertMatchesRegularExpression('#id="reference"[^>]*aria-invalid="true"#', $html);
     }
+
+    public function test_depot_sans_piece_renvoie_vers_le_champ_et_le_marque_invalide(): void
+    {
+        $this->connecte();
+
+        $html = $this->from(route('etudiant.deposer'))->followingRedirects()->post(route('etudiant.deposer.envoyer'), ['reference' => 'R', 'montant' => '1', 'devise' => 'USD', 'date_recu' => '2026-11-01'])->getContent();
+
+        $this->assertStringContainsString('<a href="#fichier">', $html);
+        $this->assertMatchesRegularExpression('#id="fichier"[^>]*aria-invalid="true"#', $html);
+        $this->assertStringContainsString('aria-describedby="aide-photo"', $html);
+        $this->assertStringContainsString('aria-describedby="aide-fichier"', $html);
+    }
 }

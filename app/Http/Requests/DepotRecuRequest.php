@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\DepotRecu;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -32,8 +33,30 @@ class DepotRecuRequest extends FormRequest
             'devise' => ['required', 'string', 'size:3', 'exists:devises,code'],
             'date_recu' => ['required', 'date', 'before_or_equal:today', 'after:2000-01-01'],
             'frais' => ['nullable', 'string', 'max:40'],
-            'fichier' => ['required', 'file', 'max:'.DepotRecu::TAILLE_MAX_KO, 'mimetypes:'.implode(',', array_keys(DepotRecu::TYPES))],
+            // Deux moyens d'envoi, une seule pièce : « photo » (appareil photo) ou « fichier » (photo ou PDF). Voir withValidator.
+            'photo' => ['nullable', 'file', 'max:'.DepotRecu::TAILLE_MAX_KO, 'mimetypes:'.implode(',', array_keys(DepotRecu::TYPES))],
+            'fichier' => ['nullable', 'file', 'max:'.DepotRecu::TAILLE_MAX_KO, 'mimetypes:'.implode(',', array_keys(DepotRecu::TYPES))],
         ];
+    }
+
+    /** Exactement une pièce : ni zéro ni deux. */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            $photo = $this->file('photo') !== null;
+            $fichier = $this->file('fichier') !== null;
+            if (! $photo && ! $fichier) {
+                $v->errors()->add('fichier', 'Joignez la photo ou le PDF de votre reçu.');
+            } elseif ($photo && $fichier) {
+                $v->errors()->add('fichier', 'Envoyez une seule pièce : la photo prise OU le fichier choisi, pas les deux.');
+            }
+        });
+    }
+
+    /** La pièce envoyée, quel que soit le champ utilisé. */
+    public function piece(): ?\Illuminate\Http\UploadedFile
+    {
+        return $this->file('photo') ?? $this->file('fichier');
     }
 
     public function messages(): array
@@ -53,7 +76,10 @@ class DepotRecuRequest extends FormRequest
             'date_recu.date' => 'La date du reçu n\'est pas valide.',
             'date_recu.before_or_equal' => 'La date du reçu ne peut pas être dans le futur.',
             'date_recu.after' => 'La date du reçu n\'est pas valide.',
-            'fichier.required' => 'Joignez la photo ou le PDF de votre reçu.',
+            'photo.file' => 'Le fichier joint n\'est pas valide.',
+            'photo.uploaded' => 'Le fichier n\'a pas pu être envoyé : il est probablement trop lourd (5 Mo au plus).',
+            'photo.max' => 'Le fichier est trop lourd (5 Mo au plus). Réduisez la taille de la photo et recommencez.',
+            'photo.mimetypes' => 'Type de fichier non accepté : déposez une photo (JPEG, PNG, WebP) ou un PDF.',
             'fichier.file' => 'Le fichier joint n\'est pas valide.',
             'fichier.uploaded' => 'Le fichier n\'a pas pu être envoyé : il est probablement trop lourd (5 Mo au plus).',
             'fichier.max' => 'Le fichier est trop lourd (5 Mo au plus). Réduisez la taille de la photo et recommencez.',
