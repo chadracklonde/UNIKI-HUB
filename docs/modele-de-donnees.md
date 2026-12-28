@@ -40,9 +40,9 @@ Chaque service (et son chef) voit la liste de `personnels` où `service_id` corr
 | `tranches` | frais_id, numero, libelle, montant, date_limite (la somme des tranches doit égaler `frais.montant_total`) |
 | `frais_connexes` | annee_academique_id, faculte_id (facultatif), auditoire_id (facultatif), libelle, montant, devise (obligatoires pour les étudiants concernés, payés une seule fois) |
 | `taux_change` | devise_source, devise_cible, taux, date_debut, date_fin (saisi à la main par le super administrateur ; un taux par période) |
-| `paiements` | etudiant_id, frais_id, tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque, source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart) |
-| `recus` | paiement_id (facultatif), etudiant_id, fichier, statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
-| `imports_banque` | fichier, importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart |
+| `paiements` | etudiant_id (facultatif : un paiement sans étudiant identifié existe en écart), annee_academique_id, frais_id (facultatif), tranche_id (facultatif), frais_connexe_id (facultatif), montant, devise, date_paiement, reference_banque (unique), reference_origine (matricule ou référence de reçu reçus de la banque), source (import_banque ou saisie), statut_rapprochement (rapproche, non_rapproche, ecart), type_ecart, motif_ecart, imports_banque_id, rapproche_par, rapproche_le, annule_le, motif_annulation (jamais de suppression) |
+| `recus` | paiement_id (facultatif), etudiant_id, reference, fichier (disque privé), statut (en_attente, valide, rejete), motif_rejet, valide_par, valide_le |
+| `imports_banque` | fichier (nom d'origine), importe_par, importe_le, lignes_total, lignes_rapprochees, lignes_en_ecart, lignes_doublons, lignes_erreurs, rapport |
 
 Le reste à payer d'un étudiant se calcule : frais de l'année applicables à sa faculté et son auditoire, plus les frais connexes, moins le total des paiements rapprochés, le tout exprimé en USD (devise de référence), chaque paiement en CDF étant converti au taux de la période de sa date de paiement.
 

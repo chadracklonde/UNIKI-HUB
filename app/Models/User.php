@@ -24,7 +24,7 @@ class User extends Authenticatable implements FilamentUser
     public const ROLES = ['super_admin', 'comite', 'service_numerique', 'scolarite', 'controle_recus', 'chef_de_service', 'etudiant', 'personnel'];
 
     /** Rôles qui ouvrent le panneau d'administration (chaque écran filtre ensuite par rôle). */
-    public const ROLES_PANNEAU = ['super_admin', 'scolarite', 'comite', 'chef_de_service'];
+    public const ROLES_PANNEAU = ['super_admin', 'scolarite', 'comite', 'chef_de_service', 'controle_recus'];
 
     public function canAccessPanel(Panel $panel): bool
     {

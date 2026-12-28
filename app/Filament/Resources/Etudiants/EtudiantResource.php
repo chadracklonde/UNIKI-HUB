@@ -6,6 +6,8 @@ use App\Filament\Resources\Etudiants\Pages\CreateEtudiant;
 use App\Filament\Resources\Etudiants\Pages\EditEtudiant;
 use App\Filament\Resources\Etudiants\Pages\ListEtudiants;
 use App\Filament\Resources\Etudiants\RelationManagers\InscriptionsRelationManager;
+use App\Filament\Resources\Etudiants\RelationManagers\PaiementsRelationManager;
+use App\Filament\Resources\Etudiants\RelationManagers\SituationFinanciereRelationManager;
 use App\Filament\Support\ChoixAuditoire;
 use App\Models\AnneeAcademique;
 use App\Models\Auditoire;
@@ -146,7 +148,7 @@ class EtudiantResource extends Resource
 
     public static function getRelations(): array
     {
-        return [InscriptionsRelationManager::class];
+        return [InscriptionsRelationManager::class, SituationFinanciereRelationManager::class, PaiementsRelationManager::class];
     }
 
     public static function getPages(): array
