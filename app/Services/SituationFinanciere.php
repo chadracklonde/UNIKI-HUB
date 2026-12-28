@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnneeAcademique;
 use App\Models\Etudiant;
 use App\Models\Frais;
 use App\Models\FraisConnexe;
@@ -28,18 +29,57 @@ use Illuminate\Support\Collection;
  */
 class SituationFinanciere
 {
+    /** Mémos actifs uniquement pendant un calcul en lot (pourAnnee) : jamais de cache entre deux appels. */
+    private ?array $memoTaux = null;
+
+    private ?array $memoEcheances = null;
+
     /** @return array<string, mixed> */
     public function pourInscription(Inscription $inscription): array
     {
-        $reference = Montant::deviseReference();
-        $dues = $this->echeances($inscription);
-
-        // 1. Paiements pris en compte, convertis.
         $paiements = Paiement::comptabilises()
             ->where('etudiant_id', $inscription->etudiant_id)
             ->where('annee_academique_id', $inscription->annee_academique_id)
             ->orderBy('date_paiement')->orderBy('id')->get();
 
+        return $this->calculer($inscription, $paiements);
+    }
+
+    /**
+     * Situation de toutes les inscriptions d'une année (étudiants archivés exclus), en lot : mêmes règles que
+     * pourInscription (c'est le même calcul), mais les frais sont lus une fois par auditoire, les paiements en une
+     * requête et les taux une fois par (devise, date).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function pourAnnee(AnneeAcademique $annee): Collection
+    {
+        $this->memoTaux = [];
+        $this->memoEcheances = [];
+        try {
+            $inscriptions = Inscription::where('annee_academique_id', $annee->id)
+                ->whereHas('etudiant')
+                ->with(['anneeAcademique', 'auditoire'])->orderBy('id')->get();
+            $paiements = Paiement::comptabilises()->where('annee_academique_id', $annee->id)
+                ->orderBy('date_paiement')->orderBy('id')->get()->groupBy('etudiant_id');
+
+            return $inscriptions->map(fn (Inscription $i) => $this->calculer($i, $paiements->get($i->etudiant_id, collect())));
+        } finally {
+            $this->memoTaux = null;
+            $this->memoEcheances = null;
+        }
+    }
+
+    /**
+     * @param  iterable<Paiement>  $paiements  paiements comptabilisés de l'étudiant pour l'année, par date puis id
+     * @return array<string, mixed>
+     */
+    private function calculer(Inscription $inscription, iterable $paiements): array
+    {
+        $reference = Montant::deviseReference();
+        $dues = $this->echeances($inscription);
+
+        // 1. Paiements pris en compte, convertis.
         $ecarts = [];
         $parConnexe = [];
         $pool = 0;
@@ -121,6 +161,16 @@ class SituationFinanciere
      */
     public function echeances(Inscription $inscription): array
     {
+        if ($this->memoEcheances === null) {
+            return $this->calculerEcheances($inscription);
+        }
+        $cle = $inscription->annee_academique_id.'|'.$inscription->auditoire_id;
+
+        return $this->memoEcheances[$cle] ??= $this->calculerEcheances($inscription);
+    }
+
+    private function calculerEcheances(Inscription $inscription): array
+    {
         $inscription->loadMissing(['anneeAcademique', 'auditoire']);
         $annee = $inscription->anneeAcademique;
         $auditoire = $inscription->auditoire;
@@ -183,7 +233,16 @@ class SituationFinanciere
         if ($devise === $reference) {
             return $centimes;
         }
-        $taux = TauxChange::pour($devise, $reference, $date);
+        $jour = $date instanceof \Carbon\CarbonInterface ? $date->toDateString() : (string) $date;
+        if ($this->memoTaux === null) {
+            $taux = TauxChange::pour($devise, $reference, $date);
+        } else {
+            $cle = $devise.'|'.$reference.'|'.$jour;
+            if (! array_key_exists($cle, $this->memoTaux)) {
+                $this->memoTaux[$cle] = TauxChange::pour($devise, $reference, $date);
+            }
+            $taux = $this->memoTaux[$cle];
+        }
 
         return $taux === null ? null : Montant::convertir($centimes, $taux);
     }

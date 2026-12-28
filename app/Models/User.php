@@ -26,6 +26,12 @@ class User extends Authenticatable implements FilamentUser
     /** Rôles qui ouvrent le panneau d'administration (chaque écran filtre ensuite par rôle). */
     public const ROLES_PANNEAU = ['super_admin', 'scolarite', 'comite', 'chef_de_service', 'controle_recus'];
 
+    /** Tableau de bord du Comité (M5) et ses exports : comité et super administrateur uniquement. */
+    public function peutVoirLeTableauDeBord(): bool
+    {
+        return $this->actif && $this->hasAnyRole(['super_admin', 'comite']);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->actif && $this->hasAnyRole(self::ROLES_PANNEAU);
