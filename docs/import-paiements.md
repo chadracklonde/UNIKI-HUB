@@ -2,7 +2,7 @@
 
 Écran **Finances → Import bancaire → Importer des paiements**, réservé au service de contrôle des reçus (`controle_recus`) et au super administrateur. Fichier Excel (`.xlsx`) ou CSV, 5 Mo au plus. Une ligne = un paiement.
 
-> **Le format réel du fichier de la banque n'est pas encore connu (à confirmer).** Le format ci-dessous est provisoire. Quand Chadrack aura un exemple (fictif) de fichier, un mappage de colonnes configurable pourra être ajouté pour lire directement le fichier de la banque.
+> **Le format réel du fichier de la banque sera fourni plus tard par Chadrack (modèle à venir).** Le format ci-dessous est provisoire. Dès qu'il aura le modèle, un mappage de colonnes configurable pourra être ajouté pour lire directement le fichier de la banque.
 
 Première ligne = en-têtes, dans cet ordre ou non :
 
@@ -19,6 +19,6 @@ Première ligne = en-têtes, dans cet ordre ou non :
 
 - **Doublons** : même `reference_banque` déjà en base ou deux fois dans le fichier → la ligne est ignorée et signalée, jamais écrasée.
 - **Erreurs** (montant, date, devise inconnue, référence banque manquante) : la ligne est refusée avec son numéro, les autres lignes sont importées.
-- Chaque paiement valide est créé puis **rapproché** (voir `docs/frais-academiques.md`). Une ligne dont ni le matricule ni la référence de reçu ne correspond à un étudiant est créée quand même, en écart « paiement sans étudiant ».
+- Chaque paiement valide est créé puis **rapproché** (voir `docs/frais-academiques.md`) : identifié à un étudiant et convertible, il compte **quel que soit son montant** (paiement partiel d'une tranche accepté ; plus d'écart « montant inattendu »). Une ligne dont ni le matricule ni la référence de reçu ne correspond à un étudiant est créée quand même, en écart « paiement sans étudiant ».
 - Le rapport (créés, rapprochés, en écart, doublons, erreurs, une ligne par doublon ou erreur) est conservé dans l'historique des imports.
 - Le fichier envoyé est **supprimé du serveur** après traitement ; seul son nom est gardé dans l'historique.
