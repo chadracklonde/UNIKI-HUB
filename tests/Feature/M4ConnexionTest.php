@@ -41,6 +41,19 @@ class M4ConnexionTest extends TestCase
         $this->assertTrue(Activity::where('description', 'Connexion')->where('causer_id', $user->id)->exists());
     }
 
+    public function test_diplomes_et_abandons_gardent_l_acces_les_archives_non(): void
+    {
+        $this->avecCompte($this->etudiant);
+        foreach (['diplome', 'abandon', 'non_reinscrit'] as $statut) {
+            $this->etudiant->update(['statut' => $statut]);
+            $this->seConnecter('T-001')->assertRedirect(route('etudiant.accueil'));
+            $this->get(route('etudiant.accueil'))->assertOk();
+            $this->post(route('etudiant.deconnexion'));
+        }
+        $this->etudiant->delete(); // archivée
+        $this->seConnecter('T-001')->assertSessionHas('erreur', 'Matricule ou mot de passe incorrect.');
+    }
+
     public function test_le_matricule_est_reconnu_sans_tenir_compte_de_la_casse_ni_des_espaces(): void
     {
         $this->avecCompte($this->etudiant);
