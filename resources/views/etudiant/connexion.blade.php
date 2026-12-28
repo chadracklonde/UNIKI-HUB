@@ -17,6 +17,7 @@
         </div>
         <button class="bouton plein" type="submit">Se connecter</button>
     </form>
-    <p class="aide">Mot de passe oublié, ou première connexion ? Rendez-vous à la scolarité : un mot de passe temporaire vous sera remis en main propre.</p>
+    <p class="aide"><a href="{{ route('etudiant.oublie') }}">Mot de passe oublié ?</a></p>
+    <p class="aide">Première connexion, ou pas d'e-mail enregistré ? Rendez-vous à la scolarité : un mot de passe temporaire vous sera remis en main propre.</p>
 </div>
 @endsection

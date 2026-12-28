@@ -69,3 +69,24 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 - **Premiers comptes :** après `make:filament-user`, attribuer le rôle `super_admin` à ce compte. Les comptes des étudiants se créent ensuite un par un depuis leur fiche (ou avec `php artisan etudiants:compte MATRICULE`), jamais en masse.
 - **Avant l'ouverture aux utilisateurs :** vérifier dans Réglages le préfixe des reçus officiels (« UNIKI- » par défaut) ; les matricules (étudiants, personnel) sont saisis à la main : ne renseigner aucun format de matricule (réglage facultatif, laissé vide), créer les statuts du personnel, puis saisir facultés, départements, auditoires, années, frais et taux de change.
 
+
+## Courrier (mot de passe oublié des étudiants)
+
+Le lien de « mot de passe oublié » est envoyé par e-mail (envoi immédiat, sans file d'attente). Dans le `.env` **du serveur** (jamais dans le dépôt), renseigner la boîte d'envoi créée dans le panneau LWS (e-mail de l'Université) :
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=<serveur SMTP indiqué par LWS>
+MAIL_PORT=<port, par exemple 465 (SSL) ou 587 (TLS)>
+MAIL_SCHEME=smtps            # smtps pour le port 465 ; vide (null) pour 587 avec STARTTLS
+MAIL_USERNAME=<adresse e-mail complète de la boîte>
+MAIL_PASSWORD=<mot de passe de la boîte>
+MAIL_FROM_ADDRESS=<la même adresse>
+MAIL_FROM_NAME="Uniki Hub"
+```
+
+- Les valeurs exactes (serveur, port, chiffrement) sont celles que donne LWS pour la boîte : à vérifier dans leur documentation ; rien de secret n'est écrit ici ni dans `.env.example`.
+- Après modification du `.env` : `php artisan config:clear` (ou `config:cache` si la configuration est mise en cache).
+- **Essai** : demander un lien pour un matricule fictif dont la fiche porte une adresse e-mail à vous, vérifier la réception (et les courriers indésirables). En cas d'échec, l'erreur est écrite dans `storage/logs/laravel.log` (sans le jeton) ; l'étudiant voit toujours le même message.
+- `MAIL_MAILER=log` (valeur de développement) écrit les e-mails, **liens compris**, dans les journaux : à ne pas laisser en production.
+- Une adresse d'expédition rattachée au domaine de l'Université (SPF/DKIM chez LWS) limite le classement en indésirables.
