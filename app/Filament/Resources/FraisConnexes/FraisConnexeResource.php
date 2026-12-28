@@ -14,6 +14,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use App\Filament\Resources\ResourceSuperAdmin;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -66,7 +67,9 @@ class FraisConnexeResource extends ResourceSuperAdmin
                         }
                     })
                     ->helperText('Le frais ne concerne que les étudiants des auditoires de ce département.'),
-                Select::make('auditoire_id')->label('Auditoire (vide = tous)')->relationship('auditoire', 'intitule')->searchable()->preload(),
+                // Ancien réglage (avant la décision « faculté et département seulement ») : jamais saisissable, mais respecté dans le calcul.
+                Text::make(fn (?FraisConnexe $record) => 'Ancien réglage conservé : ce frais est limité à l\'auditoire « '.$record?->auditoire?->intitule.' ». Il n\'est plus modifiable et continue de s\'appliquer aux inscriptions existantes.')
+                    ->visible(fn (?FraisConnexe $record) => $record?->auditoire_id !== null),
                 TextInput::make('libelle')->label('Libellé')->required(),
                 TextInput::make('montant')->label('Montant')->numeric()->required()->minValue(0),
                 Select::make('devise')->label('Devise')->options(fn () => \App\Models\Devise::pluck('code', 'code'))->default('USD')->required(),
@@ -81,7 +84,6 @@ class FraisConnexeResource extends ResourceSuperAdmin
                 TextColumn::make('libelle')->label('Libellé')->searchable(),
                 TextColumn::make('faculte.sigle')->label('Faculté')->placeholder('Toutes'),
                 TextColumn::make('departement.nom')->label('Département')->placeholder('Tous'),
-                TextColumn::make('auditoire.intitule')->label('Auditoire'),
                 TextColumn::make('montant')->label('Montant')->numeric(2),
                 TextColumn::make('devise')->label('Devise'),
             ])

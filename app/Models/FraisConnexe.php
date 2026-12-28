@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Frais ponctuels, obligatoires pour les étudiants concernés. Il s'applique quand chaque critère renseigné correspond :
- * faculté, département (celui de l'auditoire de l'étudiant) et auditoire ; un critère vide veut dire « tous ».
+ * Frais ponctuels, obligatoires pour les étudiants concernés. Il se règle par FACULTÉ et DÉPARTEMENT (celui de l'auditoire de
+ * l'étudiant) ; un critère vide veut dire « tous ». La colonne `auditoire_id` est conservée : l'écran ne permet plus d'en
+ * saisir, mais une valeur déjà enregistrée sur un ancien frais continue d'être respectée dans le calcul (aucun montant passé ne bouge).
  */
 class FraisConnexe extends Model
 {
@@ -33,7 +34,7 @@ class FraisConnexe extends Model
         });
     }
 
-    /** Frais connexes de l'année qui concernent l'auditoire (faculté, département et auditoire vides ou égaux). */
+    /** Frais connexes de l'année qui concernent l'auditoire (faculté et département vides ou égaux ; auditoire hérité vide ou égal). */
     public function scopeApplicablesA(\Illuminate\Database\Eloquent\Builder $query, int $anneeId, Auditoire $auditoire): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('annee_academique_id', $anneeId)
