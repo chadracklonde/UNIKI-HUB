@@ -30,6 +30,49 @@ class M3ResteAPayerTest extends TestCase
         return app(SituationFinanciere::class)->pourInscription($this->inscription->fresh());
     }
 
+    // ---- Paiements partiels (décision de Chadrack) ----
+
+    public function test_une_tranche_peut_etre_partiellement_payee_avec_paye_et_du_par_tranche(): void
+    {
+        $this->paiementRapproche(150); // tranche 1 : 400 dus
+
+        $s = $this->situation();
+
+        $this->assertSame([15000, 0, 0], array_column($s['tranches'], 'paye'));
+        $this->assertSame([40000, 30000, 30000], array_column($s['tranches'], 'montant'));
+        $this->assertSame(['partiel', 'impaye', 'impaye'], array_column($s['tranches'], 'statut'));
+        $this->assertSame(0, $s['tranches_payees']);
+        $this->assertSame(85000, $s['reste']);
+    }
+
+    public function test_plusieurs_paiements_s_imputent_sur_plusieurs_tranches_dans_l_ordre(): void
+    {
+        $this->paiementRapproche(150, 'USD', '2026-11-01');
+        $this->paiementRapproche(300, 'USD', '2026-11-02'); // 450 au total : tranche 1 payée, 50 sur la tranche 2
+        $this->paiementRapproche(323.45, 'USD', '2026-11-03'); // 773,45 : tranche 2 payée (300), 73,45 sur la tranche 3
+
+        $s = $this->situation();
+
+        $this->assertSame([40000, 30000, 7345], array_column($s['tranches'], 'paye'));
+        $this->assertSame(['paye', 'paye', 'partiel'], array_column($s['tranches'], 'statut'));
+        $this->assertSame(2, $s['tranches_payees']);
+        $this->assertSame(100000 - 77345, $s['reste']);
+        $this->assertSame(0, $s['excedent']);
+    }
+
+    public function test_un_paiement_superieur_au_du_compte_en_entier_et_donne_un_excedent(): void
+    {
+        $this->paiementRapproche(1000);
+        $this->paiementRapproche(75.50, 'USD', '2026-11-02');
+
+        $s = $this->situation();
+
+        $this->assertSame(107550, $s['paye']);
+        $this->assertSame(0, $s['reste']);
+        $this->assertSame(7550, $s['excedent']);
+        $this->assertSame(3, $s['tranches_payees']);
+    }
+
     public function test_sans_paiement_tout_reste_a_payer(): void
     {
         $s = $this->situation();

@@ -18,18 +18,14 @@ use DomainException;
  * Écarts, dans cet ordre de contrôle :
  *  - sans_etudiant     : ni matricule ni référence de reçu ne correspond à un étudiant ;
  *  - sans_inscription  : étudiant trouvé, mais aucune inscription pour déterminer l'année et les frais ;
- *  - taux_manquant     : devise non-référence sans taux de change à la date du paiement ;
- *  - montant_inattendu : le montant (converti en USD) ne correspond à aucune tranche, à aucune somme de
- *                        tranches consécutives, à aucun frais connexe applicable, ni à la somme des frais
- *                        connexes (éventuellement avec les premières tranches) ; ou aucun frais n'est défini.
- * Hors écart, le paiement est « rapproché » et entre dans le reste à payer. Un écart reste exclu du total
- * jusqu'à ce qu'un utilisateur autorisé le rapproche à la main.
+ *  - taux_manquant     : devise non-référence sans taux de change à la date du paiement.
+ * Décision de Chadrack : le montant n'est jamais une cause d'écart. Un paiement identifié à un étudiant (matricule ou
+ * référence de reçu), avec une inscription et convertible, est « rapproché » et COMPTE dans le total quel que soit
+ * son montant (paiement partiel d'une tranche accepté ; un excédent est seulement signalé, jamais exclu).
+ * Un écart reste exclu du total jusqu'à ce qu'un utilisateur autorisé le rapproche à la main.
  */
 class Rapprochement
 {
-    /** Tolérance (en %) pour comparer un paiement converti depuis une autre devise à un montant attendu. */
-    public const TOLERANCE_CONVERSION_POURCENT = 1;
-
     public function __construct(private SituationFinanciere $situation) {}
 
     /** Évalue (ou réévalue) un paiement : identifie l'étudiant, l'année, puis contrôle taux et montant. */
@@ -54,10 +50,6 @@ class Rapprochement
             return $this->ecart($p, 'taux_manquant', "Pas de taux de change {$p->devise}→".Montant::deviseReference().' au '.$p->date_paiement->format('d/m/Y').' : saisir le taux (Finances → Taux de change) puis réévaluer.', $etudiant, $inscription);
         }
 
-        if (! $this->montantAttendu($usd, $inscription, $p->devise !== Montant::deviseReference())) {
-            return $this->ecart($p, 'montant_inattendu', 'Montant '.Montant::formater($usd, Montant::deviseReference()).' : ne correspond à aucune tranche ni à aucun frais connexe applicable.', $etudiant, $inscription);
-        }
-
         $p->fill([
             'etudiant_id' => $etudiant->id,
             'annee_academique_id' => $inscription->annee_academique_id,
@@ -72,7 +64,7 @@ class Rapprochement
 
     /**
      * Rapprochement manuel par un utilisateur autorisé. Impossible sans taux de change (le calcul
-     * exclurait le paiement). Un montant inattendu peut être accepté à la main.
+     * exclurait le paiement).
      */
     public function rapprocherManuellement(Paiement $p, Etudiant $etudiant, User $par): Paiement
     {
@@ -161,41 +153,6 @@ class Rapprochement
         $avant = $inscriptions->filter(fn ($i) => $i->anneeAcademique->debut->lte($date))->sortByDesc(fn ($i) => $i->anneeAcademique->debut)->first();
 
         return $avant ?? $inscriptions->sortBy(fn ($i) => $i->anneeAcademique->debut)->first();
-    }
-
-    private function montantAttendu(int $usd, Inscription $inscription, bool $converti): bool
-    {
-        $dues = $this->situation->echeances($inscription);
-        $n = count($dues['tranches']);
-        $candidats = [];
-        $prefixes = [0];
-        for ($i = 0; $i < $n; $i++) {
-            $somme = 0;
-            for ($j = $i; $j < $n; $j++) {
-                $somme += $dues['tranches'][$j]['montant'];
-                $candidats[] = $somme;
-                if ($i === 0) {
-                    $prefixes[] = $somme;
-                }
-            }
-        }
-        $montantsConnexes = array_column($dues['connexes'], 'montant');
-        $totalConnexes = array_sum($montantsConnexes);
-        array_push($candidats, ...$montantsConnexes);
-        if ($totalConnexes > 0) {
-            foreach ($prefixes as $prefixe) {
-                $candidats[] = $totalConnexes + $prefixe;
-            }
-        }
-
-        foreach ($candidats as $c) {
-            $tolerance = $converti ? intdiv($c * self::TOLERANCE_CONVERSION_POURCENT, 100) : 0;
-            if ($c > 0 && abs($usd - $c) <= $tolerance) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function ecart(Paiement $p, string $type, string $motif, ?Etudiant $etudiant, ?Inscription $inscription): Paiement

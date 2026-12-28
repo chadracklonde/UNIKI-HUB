@@ -13,6 +13,7 @@ use App\Models\Paiement;
 use App\Models\Recu;
 use App\Models\TauxChange;
 use App\Services\Rapprochement;
+use App\Services\SituationFinanciere;
 use App\Services\ValidationRecus;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -209,46 +210,36 @@ class M3RapprochementTest extends TestCase
         $this->assertStringContainsString('taux', $p->motif_ecart);
     }
 
-    public function test_ecart_montant_inattendu(): void
-    {
-        $this->importer([$this->ligne(['montant' => '123'])]);
-
-        $p = Paiement::firstOrFail();
-        $this->assertSame('montant_inattendu', $p->type_ecart);
-        $this->assertSame('ecart', $p->statut_rapprochement);
-    }
-
-    public function test_montants_attendus_tranche_somme_de_tranches_et_frais_connexes(): void
+    /** Décision de Chadrack : un paiement identifié et convertible compte, quel que soit son montant. */
+    public function test_un_paiement_identifie_compte_quel_que_soit_son_montant(): void
     {
         $this->connexe('Carte', 20);
-        $ok = ['400', '300', '700', '600', '1000', '20', '420', '720', '1020']; // tranches, sommes consécutives, connexe, connexe + premières tranches
-        $ko = ['500', '1', '1100', '320'];
+        $montants = ['123', '400', '700', '1', '1100', '320', '5000'];
 
         $lignes = [];
-        foreach (array_merge($ok, $ko) as $i => $m) {
+        foreach ($montants as $i => $m) {
             $lignes[] = $this->ligne(['montant' => $m, 'reference_banque' => "M{$i}"]);
         }
-        $this->importer($lignes);
+        $r = $this->importer($lignes);
 
-        $this->assertSame(count($ok), Paiement::where('statut_rapprochement', 'rapproche')->count());
-        $this->assertEqualsCanonicalizing($ko, Paiement::where('type_ecart', 'montant_inattendu')->pluck('montant')->map(fn ($m) => (string) (int) $m)->all());
+        $this->assertSame(count($montants), $r->rapproches);
+        $this->assertSame(0, Paiement::where('statut_rapprochement', 'ecart')->count());
+        $this->assertSame(0, Paiement::whereNotNull('type_ecart')->count());
+        $this->assertSame(array_sum($montants) * 100, app(SituationFinanciere::class)->pourInscription($this->inscription)['paye']);
     }
 
-    public function test_paiement_cdf_converti_compare_avec_une_petite_tolerance(): void
+    public function test_paiement_cdf_identifie_compte_au_taux_de_sa_date(): void
     {
         TauxChange::create(['devise_source' => 'CDF', 'devise_cible' => 'USD', 'taux' => 0.0005, 'date_debut' => '2027-01-01']);
 
         $this->importer([
-            $this->ligne(['devise' => 'CDF', 'montant' => '750000', 'reference_banque' => 'C1']),  // 300,00 USD
-            $this->ligne(['devise' => 'CDF', 'montant' => '598000', 'date_paiement' => '10/01/2027', 'reference_banque' => 'C2']), // 299 USD : à 1 % de 300, accepté
-            $this->ligne(['devise' => 'CDF', 'montant' => '500000', 'reference_banque' => 'C3']),  // 200 USD
-            $this->ligne(['devise' => 'CDF', 'montant' => '580000', 'date_paiement' => '10/01/2027', 'reference_banque' => 'C4']), // 290 USD : hors tolérance
+            $this->ligne(['devise' => 'CDF', 'montant' => '500000', 'reference_banque' => 'C3']),  // 200 USD (taux 0,0004)
+            $this->ligne(['devise' => 'CDF', 'montant' => '580000', 'date_paiement' => '10/01/2027', 'reference_banque' => 'C4']), // 290 USD (taux 0,0005)
         ]);
 
-        $this->assertSame('rapproche', Paiement::where('reference_banque', 'C1')->value('statut_rapprochement'));
-        $this->assertSame('rapproche', Paiement::where('reference_banque', 'C2')->value('statut_rapprochement'));
-        $this->assertSame('montant_inattendu', Paiement::where('reference_banque', 'C3')->value('type_ecart'));
-        $this->assertSame('montant_inattendu', Paiement::where('reference_banque', 'C4')->value('type_ecart'));
+        $this->assertSame('rapproche', Paiement::where('reference_banque', 'C3')->value('statut_rapprochement'));
+        $this->assertSame('rapproche', Paiement::where('reference_banque', 'C4')->value('statut_rapprochement'));
+        $this->assertSame(49000, app(SituationFinanciere::class)->pourInscription($this->inscription)['paye']);
     }
 
     public function test_ecart_etudiant_sans_inscription(): void
@@ -260,14 +251,14 @@ class M3RapprochementTest extends TestCase
         $this->assertSame('sans_inscription', Paiement::firstOrFail()->type_ecart);
     }
 
-    public function test_aucun_frais_defini_donne_un_montant_inattendu(): void
+    public function test_aucun_frais_defini_le_paiement_identifie_est_quand_meme_rapproche(): void
     {
         $this->frais->tranches()->delete();
         $this->frais->delete();
 
         $this->importer([$this->ligne()]);
 
-        $this->assertSame('montant_inattendu', Paiement::firstOrFail()->type_ecart);
+        $this->assertSame('rapproche', Paiement::firstOrFail()->statut_rapprochement);
     }
 
     public function test_recu_sans_paiement(): void
@@ -455,9 +446,10 @@ class M3RapprochementTest extends TestCase
     public function test_ecrans_ecarts_filtres_et_actions(): void
     {
         $this->actingAs($this->utilisateur('controle_recus'));
+        $this->etudiant('T-009'); // sans inscription
         $this->importer([
             $this->ligne(['matricule' => 'INCONNU', 'reference_banque' => 'A']),
-            $this->ligne(['montant' => '123', 'reference_banque' => 'B']),
+            $this->ligne(['matricule' => 'T-009', 'reference_banque' => 'B']),
             $this->ligne(['reference_banque' => 'C']), // rapproché : pas dans les écarts
         ]);
         [$a, $b, $c] = [Paiement::where('reference_banque', 'A')->first(), Paiement::where('reference_banque', 'B')->first(), Paiement::where('reference_banque', 'C')->first()];
@@ -468,7 +460,7 @@ class M3RapprochementTest extends TestCase
             ->removeTableFilters()
             ->callTableAction('rapprocher', $a, ['etudiant_id' => $this->etudiant->id])
             ->assertCanNotSeeTableRecords([$a])
-            ->callTableAction('annuler', $b, ['motif' => 'Montant refusé'])
+            ->callTableAction('annuler', $b, ['motif' => 'Paiement refusé'])
             ->assertCanNotSeeTableRecords([$b]);
 
         $this->assertSame('rapproche', $a->fresh()->statut_rapprochement);

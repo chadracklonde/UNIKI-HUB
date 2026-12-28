@@ -34,6 +34,6 @@
         </tbody>
     </table>
     @if ($s['excedent'] > 0)
-        <p>Excédent perçu : {{ Montant::formater($s['excedent']) }}</p>
+        <p>Excédent perçu : {{ Montant::formater($s['excedent']) }} (information : ce montant est compté dans le total payé)</p>
     @endif
 </div>

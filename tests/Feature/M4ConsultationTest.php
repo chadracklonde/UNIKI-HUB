@@ -95,7 +95,7 @@ class M4ConsultationTest extends TestCase
     public function test_les_paiements_en_ecart_ou_annules_ne_sont_pas_montres_et_les_rapproches_le_sont(): void
     {
         $this->paiementRapproche(400, 'USD', '2026-11-01', ['reference_banque' => 'BQ-OK']);
-        $this->paiementRapproche(300, 'USD', '2026-11-02', ['reference_banque' => 'BQ-ECART', 'statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu', 'motif_ecart' => 'motif interne']);
+        $this->paiementRapproche(300, 'USD', '2026-11-02', ['reference_banque' => 'BQ-ECART', 'statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription', 'motif_ecart' => 'motif interne']);
         $this->paiementRapproche(300, 'USD', '2026-11-03', ['reference_banque' => 'BQ-ANNULE', 'annule_le' => now(), 'motif_annulation' => 'doublon']);
 
         $this->actingAs($this->etudiant->user)->get(route('etudiant.paiements'))->assertOk()

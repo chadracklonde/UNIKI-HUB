@@ -79,7 +79,7 @@ class M4RecuOfficielTest extends TestCase
         $this->actingAs($this->etudiant->user);
         foreach ([
             ['statut_rapprochement' => 'non_rapproche'],
-            ['statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu'],
+            ['statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription'],
             ['annule_le' => now(), 'motif_annulation' => 'erreur'],
         ] as $i => $etat) {
             $p = $this->paiementRapproche(400, 'USD', '2026-11-01', $etat + ['reference_banque' => "BQ-E$i"]);

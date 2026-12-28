@@ -186,7 +186,7 @@ class M5TableauDeBordTest extends TestCase
         $this->paye($s3, 600);                                  // excédent de 50
         $this->paye($s4, 500000, 'CDF');                        // 200 USD
         $this->paye($s5, 300000, 'CDF', '2026-09-01');          // rapproché mais aucun taux à cette date : exclu et signalé
-        $this->paye($s1, 77, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu']);
+        $this->paye($s1, 77, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription']);
         $this->paye($s2, 90000, 'CDF', '2026-09-01', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'taux_manquant']);
         $this->paye($s2, 5, 'USD', '2026-11-03', ['statut_rapprochement' => 'non_rapproche']);
         $this->paye($s2, 999, 'USD', '2026-11-04', ['annule_le' => now(), 'motif_annulation' => 'test']);

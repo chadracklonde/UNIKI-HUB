@@ -248,10 +248,10 @@ class M3AccesTest extends TestCase
         $this->actingAs($this->utilisateur('controle_recus'));
         $h = \App\Models\ImportBanque::create(['fichier' => 'releve.csv', 'importe_par' => auth()->id(), 'importe_le' => now(), 'rapport' => "Ligne 3 (erreur) : Montant invalide"]);
         $this->paiementRapproche(400);
-        $this->paiementRapproche(123, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu', 'motif_ecart' => 'Test']);
+        $this->paiementRapproche(123, 'USD', '2026-11-02', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription', 'motif_ecart' => 'Test']);
 
         $this->get('/admin/paiements')->assertOk()->assertSee('NomT-001');
-        $this->get('/admin/ecarts')->assertOk()->assertSee('Montant inattendu');
+        $this->get('/admin/ecarts')->assertOk()->assertSee('Étudiant sans inscription');
         Livewire::test(\App\Filament\Resources\ImportsBanque\Pages\ListImportsBanque::class)
             ->assertCanSeeTableRecords([$h])
             ->assertTableActionExists('rapport', null, $h);
@@ -269,14 +269,14 @@ class M3AccesTest extends TestCase
         $this->actingAs($this->utilisateur('controle_recus'));
         $a = $this->paiementRapproche(400);
         $b = $this->paiementRapproche(750000, 'CDF', '2026-11-02', ['source' => 'import_banque']);
-        $c = $this->paiementRapproche(5, 'USD', '2026-11-03', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'montant_inattendu']);
+        $c = $this->paiementRapproche(5, 'USD', '2026-11-03', ['statut_rapprochement' => 'ecart', 'type_ecart' => 'sans_inscription']);
         $d = $this->paiementRapproche(7, 'USD', '2026-11-03', ['annule_le' => now(), 'motif_annulation' => 'Erreur']);
 
         Livewire::test(\App\Filament\Resources\Paiements\Pages\ListPaiements::class)
             ->assertCanSeeTableRecords([$a, $b, $c, $d])
             ->filterTable('devise', 'CDF')->assertCanSeeTableRecords([$b])->assertCanNotSeeTableRecords([$a, $c])
             ->removeTableFilters()->filterTable('source', 'import_banque')->assertCanSeeTableRecords([$b])->assertCanNotSeeTableRecords([$a])
-            ->removeTableFilters()->filterTable('type_ecart', 'montant_inattendu')->assertCanSeeTableRecords([$c])->assertCanNotSeeTableRecords([$a])
+            ->removeTableFilters()->filterTable('type_ecart', 'sans_inscription')->assertCanSeeTableRecords([$c])->assertCanNotSeeTableRecords([$a])
             ->removeTableFilters()->filterTable('statut_rapprochement', 'rapproche')->assertCanSeeTableRecords([$a, $b])->assertCanNotSeeTableRecords([$c])
             ->removeTableFilters()->filterTable('annules', true)->assertCanSeeTableRecords([$d])->assertCanNotSeeTableRecords([$a]);
     }
