@@ -45,13 +45,13 @@ class Recu extends Model
         return filled($this->fichier) && Storage::disk(self::DISQUE)->exists($this->fichier);
     }
 
-    /** Service de contrôle et super administrateur ; l'étudiant seulement pour ses propres reçus. */
+    /** Service de contrôle et administrateurs ; l'étudiant seulement pour ses propres reçus. */
     public function peutEtreVuPar(?User $user): bool
     {
         if (! $user || ! $user->actif) {
             return false;
         }
-        if ($user->hasAnyRole(['super_admin', 'controle_recus'])) {
+        if ($user->aUnRoleOuAdmin('controle_recus')) {
             return true;
         }
 

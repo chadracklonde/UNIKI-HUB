@@ -57,7 +57,7 @@ class ListPersonnels extends ListRecords
                 ->color('gray')
                 ->visible(fn () => PersonnelResource::peutEcrire())
                 ->modalHeading('Importer une liste de personnel')
-                ->modalDescription('Première ligne = en-têtes : matricule (facultatif si un format est défini), nom, postnom, prenom, sexe (M/F), date_naissance (JJ/MM/AAAA), telephone, email, categorie, grade, fonction, statut, date_entree, service, faculte. Au moins un service ou une faculté par ligne. Catégorie, service, faculté et statut doivent exister dans le paramétrage. Les doublons sont ignorés, jamais écrasés. '.ImportPersonnel::MAX_LIGNES.' lignes et 2 Mo au plus.')
+                ->modalDescription('Première ligne = en-têtes : matricule (facultatif si un format est défini), nom, postnom, prenom, sexe (M/F), date_naissance (JJ/MM/AAAA, obligatoire), telephone, email, categorie, grade, fonction, statut, date_entree, service, faculte. Au moins un service ou une faculté par ligne. Catégorie, service, faculté et statut doivent exister dans le paramétrage. Les doublons sont ignorés, jamais écrasés. '.ImportPersonnel::MAX_LIGNES.' lignes et 2 Mo au plus.')
                 ->modalSubmitActionLabel('Importer')
                 ->schema([
                     FileUpload::make('fichier')

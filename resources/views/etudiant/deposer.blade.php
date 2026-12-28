@@ -14,8 +14,9 @@
 <form class="carte" method="post" action="{{ route('etudiant.deposer.envoyer') }}" enctype="multipart/form-data" novalidate>
     @csrf
     <div class="champ">
-        <label for="fichier">Photo ou PDF du reçu <span class="aide">JPEG, PNG, WebP ou PDF, {{ $tailleMaxMo }} Mo au plus.</span></label>
-        <input type="file" id="fichier" name="fichier" accept="image/jpeg,image/png,image/webp,application/pdf" required @error('fichier') aria-invalid="true" @enderror>
+        <label for="fichier">Photo ou PDF du reçu <span class="aide">Photo ou PDF, {{ $tailleMaxMo }} Mo au plus.</span></label>
+        <input type="file" id="fichier" name="fichier" accept="image/*,application/pdf" capture="environment" required aria-describedby="aide-fichier" @error('fichier') aria-invalid="true" @enderror>
+        <div class="aide" id="aide-fichier">Sur téléphone, l'appareil photo peut s'ouvrir directement : cadrez le reçu entier, bien lisible. La photo est réduite automatiquement. Vous pouvez aussi choisir un PDF.</div>
     </div>
     <div class="champ">
         <label for="reference">Référence inscrite sur le reçu</label>

@@ -28,7 +28,7 @@ class SituationFinanciereRelationManager extends RelationManager
 
     public static function canViewForRecord(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'scolarite']) ?? false;
+        return auth()->user()?->aUnRoleOuAdmin('scolarite') ?? false;
     }
 
     /** @return array<string, mixed> */

@@ -61,17 +61,17 @@ class PersonnelResource extends Resource
 
     public static function peutEcrire(): bool
     {
-        return self::utilisateur()?->hasRole('super_admin') ?? false;
+        return self::utilisateur()?->estAdministrateur() ?? false;
     }
 
     public static function voitToutLePersonnel(): bool
     {
-        return self::utilisateur()?->hasAnyRole(['super_admin', 'comite']) ?? false;
+        return self::utilisateur()?->aUnRoleOuAdmin('comite') ?? false;
     }
 
     public static function canAccess(): bool
     {
-        return self::utilisateur()?->hasAnyRole(['super_admin', 'comite', 'chef_de_service']) ?? false;
+        return self::utilisateur()?->aUnRoleOuAdmin('comite', 'chef_de_service') ?? false;
     }
 
     public static function canCreate(): bool { return self::peutEcrire(); }

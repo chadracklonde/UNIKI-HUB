@@ -394,7 +394,7 @@ class M5TableauDeBordTest extends TestCase
     public function test_seuls_comite_et_super_admin_voient_les_chiffres_et_les_exports(): void
     {
         $this->jeuVarie();
-        foreach (['comite', 'super_admin'] as $role) {
+        foreach (['comite', 'super_admin', 'service_numerique'] as $role) {
             $this->actingAs($this->utilisateur($role))->get('/admin')->assertOk()->assertSee('Tableau de bord du Comité');
             Livewire::test(TableauDeBordPage::class)->assertActionVisible('exporter_excel')->assertActionVisible('exporter_pdf')->assertOk();
         }
@@ -411,10 +411,9 @@ class M5TableauDeBordTest extends TestCase
             $this->assertFalse(EvolutionRecouvrementChart::canView());
             $this->assertFalse(TableauxWidget::canView());
         }
-        foreach (['etudiant', 'personnel', 'service_numerique'] as $role) {
+        foreach (['etudiant', 'personnel'] as $role) {
             $this->actingAs($this->utilisateur($role))->get('/admin')->assertForbidden();
         }
-        $this->assertFalse($this->utilisateur('service_numerique')->peutVoirLeTableauDeBord());
     }
 
     public function test_un_compte_desactive_ou_non_authentifie_est_refuse(): void

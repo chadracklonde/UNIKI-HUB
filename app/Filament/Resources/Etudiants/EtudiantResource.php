@@ -52,7 +52,7 @@ class EtudiantResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'scolarite']) ?? false;
+        return auth()->user()?->aUnRoleOuAdmin('scolarite') ?? false;
     }
 
     public static function form(Schema $schema): Schema

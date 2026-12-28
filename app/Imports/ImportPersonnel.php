@@ -23,7 +23,7 @@ use Throwable;
  * (jamais écrasés) et signalés ; les lignes en erreur sont listées avec leur numéro, sans bloquer les autres.
  *
  * Colonnes (première ligne, dans n'importe quel ordre, casse et accents indifférents) : matricule
- * (facultatif si un format est défini), nom, postnom, prenom, sexe (M ou F), date_naissance, telephone,
+ * (facultatif si un format est défini), nom, postnom, prenom, sexe (M ou F), date_naissance (obligatoire), telephone,
  * email, categorie, grade, fonction, statut, date_entree, service, faculte.
  *
  * Catégorie, service, faculté et statut viennent de la base (libellé, nom, sigle ou préfixe tel que saisi
@@ -35,7 +35,7 @@ class ImportPersonnel implements ToCollection, WithHeadingRow, WithLimit
     /** Nombre maximal de lignes de données par fichier (protège la mémoire du serveur). */
     public const MAX_LIGNES = 2000;
 
-    public const COLONNES_OBLIGATOIRES = ['nom', 'sexe', 'categorie'];
+    public const COLONNES_OBLIGATOIRES = ['nom', 'sexe', 'date_naissance', 'categorie'];
 
     /** Autres intitulés d'en-têtes acceptés → nom de colonne officiel. */
     private const ALIAS = [
@@ -134,7 +134,8 @@ class ImportPersonnel implements ToCollection, WithHeadingRow, WithLimit
             throw new DomainException('Sexe invalide (M ou F attendu).');
         }
 
-        $naissance = filled($d['date_naissance'] ?? null) ? LectureCellules::date($d['date_naissance'], 'Date de naissance') : null;
+        // Date de naissance obligatoire à l'import (absente ou invalide : la ligne est refusée avec un message clair).
+        $naissance = LectureCellules::date($d['date_naissance'] ?? null, 'Date de naissance');
         $entree = filled($d['date_entree'] ?? null) ? LectureCellules::date($d['date_entree'], "Date d'entrée") : null;
 
         if (filled($d['email'] ?? null) && ! filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
@@ -166,16 +167,13 @@ class ImportPersonnel implements ToCollection, WithHeadingRow, WithLimit
                 return;
             }
         }
-        $cle = null;
-        if ($naissance) {
-            $cle = $this->identite($d['nom'], $d['postnom'] ?? null, $d['prenom'] ?? null, $naissance->toDateString());
-            $existe = Personnel::withTrashed()->whereDate('date_naissance', $naissance)->get(['nom', 'postnom', 'prenom'])
-                ->contains(fn ($p) => $this->identite($p->nom, $p->postnom, $p->prenom, $naissance->toDateString()) === $cle);
-            if ($existe || isset($vus[$cle])) {
-                $this->doublons[$numero] = 'Même identité (nom, postnom, prénom, date de naissance) déjà présente.';
+        $cle = $this->identite($d['nom'], $d['postnom'] ?? null, $d['prenom'] ?? null, $naissance->toDateString());
+        $existe = Personnel::withTrashed()->whereDate('date_naissance', $naissance)->get(['nom', 'postnom', 'prenom'])
+            ->contains(fn ($p) => $this->identite($p->nom, $p->postnom, $p->prenom, $naissance->toDateString()) === $cle);
+        if ($existe || isset($vus[$cle])) {
+            $this->doublons[$numero] = 'Même identité (nom, postnom, prénom, date de naissance) déjà présente.';
 
-                return;
-            }
+            return;
         }
 
         $matriculeFinal = DB::transaction(function () use ($d, $sexe, $naissance, $entree, $matricule, $categorie, $statut, $service, $faculte) {
@@ -208,9 +206,7 @@ class ImportPersonnel implements ToCollection, WithHeadingRow, WithLimit
             return $matricule;
         });
 
-        if ($cle) {
-            $vus[$cle] = true;
-        }
+        $vus[$cle] = true;
         $vus['m:'.$matriculeFinal] = true;
         $this->crees++;
     }

@@ -22,7 +22,7 @@ class PaiementsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return auth()->user()?->hasAnyRole(['super_admin', 'scolarite']) ?? false;
+        return auth()->user()?->aUnRoleOuAdmin('scolarite') ?? false;
     }
 
     public function table(Table $table): Table
