@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\FraisConnexes\Pages\CreateFraisConnexe;
+use App\Filament\Resources\FraisConnexes\Pages\EditFraisConnexe;
 use App\Filament\Resources\FraisConnexes\Pages\ListFraisConnexes;
 use App\Models\Auditoire;
 use App\Models\Departement;
@@ -83,7 +84,8 @@ class M3FraisConnexesTest extends TestCase
         $this->assertSame([], $this->connexesDe(null));
     }
 
-    public function test_l_auditoire_reste_un_critere_facultatif(): void
+    /** Modifié : l'auditoire n'est plus un critère de paramétrage, mais une valeur héritée d'un ancien frais reste respectée dans le calcul. */
+    public function test_un_ancien_frais_limite_a_un_auditoire_reste_respecte_dans_le_calcul(): void
     {
         $auditoire = $this->auditoire;
         $this->connexe('Mémoire L1', 50, ['auditoire_id' => $auditoire->id]);
@@ -140,5 +142,40 @@ class M3FraisConnexesTest extends TestCase
         $c = $this->connexe('Stage A', 40, ['faculte_id' => $this->faculte->id, 'departement_id' => $this->dep1->id]);
 
         Livewire::test(ListFraisConnexes::class)->assertCanSeeTableRecords([$c])->assertSee('Département A');
+    }
+
+    public function test_l_ecran_ne_propose_plus_l_auditoire_et_ne_l_ecrit_pas(): void
+    {
+        $this->actingAs($this->utilisateur('super_admin'));
+
+        Livewire::test(CreateFraisConnexe::class)
+            ->assertFormFieldDoesNotExist('auditoire_id')
+            ->fillForm(['annee_academique_id' => $this->annee->id, 'faculte_id' => $this->faculte->id, 'libelle' => 'Labo', 'montant' => 30, 'devise' => 'USD'])
+            ->call('create')->assertHasNoFormErrors();
+
+        $this->assertNull(FraisConnexe::where('libelle', 'Labo')->firstOrFail()->auditoire_id);
+    }
+
+    public function test_modifier_un_ancien_frais_garde_son_auditoire_et_le_signale(): void
+    {
+        $this->actingAs($this->utilisateur('super_admin'));
+        $c = $this->connexe('Mémoire L1', 50, ['auditoire_id' => $this->auditoire->id]);
+
+        Livewire::test(EditFraisConnexe::class, ['record' => $c->getKey()])
+            ->assertSee('Ancien réglage conservé')
+            ->fillForm(['montant' => 55])
+            ->call('save')->assertHasNoFormErrors();
+
+        $c->refresh();
+        $this->assertSame($this->auditoire->id, $c->auditoire_id); // non effacé
+        $this->assertSame('55.00', (string) $c->montant);
+    }
+
+    public function test_la_liste_n_a_plus_de_colonne_auditoire(): void
+    {
+        $this->actingAs($this->utilisateur('super_admin'));
+        $c = $this->connexe('Stage A', 40, ['departement_id' => $this->dep1->id]);
+
+        Livewire::test(ListFraisConnexes::class)->assertCanSeeTableRecords([$c])->assertTableColumnDoesNotExist('auditoire.intitule');
     }
 }

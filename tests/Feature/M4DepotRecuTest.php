@@ -34,26 +34,92 @@ class M4DepotRecuTest extends TestCase
         ];
     }
 
-    public function test_le_champ_fichier_appelle_l_appareil_photo_sur_mobile_sans_javascript_et_reste_accessible(): void
+    /** Remplace l'ancien test d'un champ unique avec `capture` : deux moyens d'envoi, dont un sans `capture` pour pouvoir choisir un PDF. */
+    public function test_deux_champs_photo_avec_appareil_et_fichier_sans_capture_sans_javascript_et_accessibles(): void
     {
-        $html = $this->get(route('etudiant.deposer'))->assertOk()->getContent();
+        $reponse = $this->get(route('etudiant.deposer'))->assertOk();
+        $html = $reponse->getContent();
 
-        preg_match('#<input[^>]*\bid="fichier"[^>]*>#', $html, $champ);
-        $this->assertNotEmpty($champ, 'champ fichier introuvable');
-        $this->assertStringContainsString('type="file"', $champ[0]);
-        $this->assertStringContainsString('accept="image/*,application/pdf"', $champ[0]);
-        $this->assertStringContainsString('capture="environment"', $champ[0]); // appareil photo arrière
-        $this->assertStringContainsString('required', $champ[0]);
+        preg_match('#<input[^>]*\bid="photo"[^>]*>#', $html, $photo);
+        preg_match('#<input[^>]*\bid="fichier"[^>]*>#', $html, $fichier);
+        $this->assertNotEmpty($photo, 'champ photo introuvable');
+        $this->assertNotEmpty($fichier, 'champ fichier introuvable');
 
-        // Accessibilité : label relié, aide reliée au champ.
-        $this->assertStringContainsString('<label for="fichier">', $html);
-        $this->assertStringContainsString('aria-describedby="aide-fichier"', $champ[0]);
+        // « Prendre une photo » : images seulement, appareil arrière.
+        $this->assertStringContainsString('type="file"', $photo[0]);
+        $this->assertStringContainsString('accept="image/*"', $photo[0]);
+        $this->assertStringContainsString('capture="environment"', $photo[0]);
+        // « Choisir un fichier » : photo ou PDF, SANS capture (sinon certains téléphones ne proposent plus les fichiers).
+        $this->assertStringContainsString('type="file"', $fichier[0]);
+        $this->assertStringContainsString('accept="image/*,application/pdf"', $fichier[0]);
+        $this->assertStringNotContainsString('capture', $fichier[0]);
+        // Aucun des deux n'est obligatoire à lui seul : l'un OU l'autre (contrôlé côté serveur).
+        $this->assertStringNotContainsString('required', $photo[0]);
+        $this->assertStringNotContainsString('required', $fichier[0]);
+
+        // Accessibilité : un label relié par champ, une aide reliée par aria-describedby, groupe nommé par une légende.
+        $this->assertStringContainsString('<label for="photo">Prendre une photo</label>', $html);
+        $this->assertStringContainsString('<label for="fichier">Choisir un fichier (photo ou PDF)</label>', $html);
+        $this->assertStringContainsString('aria-describedby="aide-photo"', $photo[0]);
+        $this->assertStringContainsString('aria-describedby="aide-fichier"', $fichier[0]);
+        $this->assertStringContainsString('id="aide-photo"', $html);
         $this->assertStringContainsString('id="aide-fichier"', $html);
+        $this->assertMatchesRegularExpression('#<fieldset[^>]*>\s*<legend>#', $html);
 
         // Toujours aucun script : la page n'en contient pas et la politique de sécurité n'en autorise aucun.
-        $reponse = $this->get(route('etudiant.deposer'));
-        $this->assertStringNotContainsString('<script', $reponse->getContent());
+        $this->assertStringNotContainsString('<script', $html);
         $this->assertStringContainsString("script-src 'none'", $reponse->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_une_photo_envoyee_par_le_champ_appareil_photo_est_deposee(): void
+    {
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => null, 'photo' => UploadedFile::fake()->image('photo.jpg', 2400, 1800)]))
+            ->assertRedirect(route('etudiant.paiements'));
+
+        $recu = Recu::firstOrFail();
+        $this->assertSame($this->etudiant->id, $recu->etudiant_id);
+        $this->assertStringEndsWith('.jpg', $recu->fichier);
+        Storage::disk(Recu::DISQUE)->assertExists($recu->fichier);
+        [$l, $h] = getimagesizefromstring(Storage::disk(Recu::DISQUE)->get($recu->fichier));
+        $this->assertSame(1600, max($l, $h)); // mêmes traitements que l'autre champ
+    }
+
+    public function test_un_pdf_envoye_par_le_champ_fichier_est_depose_tel_quel(): void
+    {
+        $pdf = UploadedFile::fake()->createWithContent('scan.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => $pdf]))->assertRedirect(route('etudiant.paiements'));
+
+        $recu = Recu::firstOrFail();
+        $this->assertStringEndsWith('.pdf', $recu->fichier);
+        $this->assertSame(file_get_contents($pdf->getRealPath()), Storage::disk(Recu::DISQUE)->get($recu->fichier));
+    }
+
+    public function test_un_contenu_qui_n_est_ni_une_image_ni_un_pdf_est_refuse_par_l_un_comme_par_l_autre_champ(): void
+    {
+        foreach (['photo', 'fichier'] as $champ) {
+            $faux = UploadedFile::fake()->createWithContent('faux.jpg', '<html><script>1</script></html>');
+            $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => null, $champ => $faux]))->assertSessionHasErrors($champ);
+        }
+        $this->assertSame(0, Recu::count());
+    }
+
+    public function test_aucune_piece_ou_deux_pieces_sont_refusees(): void
+    {
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => null]))->assertSessionHasErrors(['fichier' => 'Joignez la photo ou le PDF de votre reçu.']);
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['photo' => UploadedFile::fake()->image('a.jpg')]))->assertSessionHasErrors('fichier');
+
+        $this->assertSame(0, Recu::count());
+        $this->assertSame([], Storage::disk(Recu::DISQUE)->allFiles());
+    }
+
+    public function test_un_doublon_de_fichier_est_refuse_quel_que_soit_le_champ(): void
+    {
+        $contenu = "%PDF-1.4\n% meme\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => UploadedFile::fake()->createWithContent('a.pdf', $contenu)]))->assertRedirect(route('etudiant.paiements'));
+
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['reference' => 'AUTRE-REF', 'fichier' => null, 'photo' => UploadedFile::fake()->createWithContent('b.pdf', $contenu)]))
+            ->assertSessionHasErrors('photo'); // le message est rattaché au champ utilisé
+        $this->assertSame(1, Recu::count());
     }
 
     public function test_les_limites_de_5_mo_et_1600_px_sont_inchangees(): void

@@ -30,9 +30,9 @@ class DepotRecuController extends Controller
         $etudiant = $requete->attributes->get('etudiant');
 
         try {
-            $depot->deposer($etudiant, $requete->user(), $requete->safe()->except('fichier'), $requete->file('fichier'));
+            $depot->deposer($etudiant, $requete->user(), $requete->safe()->except(['photo', 'fichier']), $requete->piece());
         } catch (DomainException $e) {
-            return back()->withInput($requete->except('fichier'))->withErrors(['fichier' => $e->getMessage()]);
+            return back()->withInput($requete->except(['photo', 'fichier']))->withErrors([$requete->file('photo') ? 'photo' : 'fichier' => $e->getMessage()]);
         }
 
         return redirect()->route('etudiant.paiements')->with('info', 'Votre reçu a bien été déposé. Il est en attente de vérification par le service de contrôle.');

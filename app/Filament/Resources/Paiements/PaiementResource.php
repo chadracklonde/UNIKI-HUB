@@ -10,6 +10,7 @@ use App\Models\Etudiant;
 use App\Models\FraisConnexe;
 use App\Models\Paiement;
 use App\Services\DepotRecu;
+use App\Services\PreuvePaiement;
 use App\Services\Rapprochement;
 use BackedEnum;
 use DomainException;
@@ -65,17 +66,23 @@ class PaiementResource extends ResourceFinances
             Select::make('devise')->label('Devise')->options(fn () => Devise::where('actif', true)->pluck('code', 'code'))->required(),
             DatePicker::make('date_paiement')->label('Date du paiement')->maxDate(now())->default(now())->required(),
             TextInput::make('reference_banque')->label('Référence banque (facultative)')->unique(ignoreRecord: true),
-            FileUpload::make('preuve')
-                ->label('Preuve du paiement (photo ou scan, facultative)')
-                ->helperText('JPEG, PNG, WebP ou PDF, 5 Mo au plus. Les photos sont réduites automatiquement (1 600 px) ; sur téléphone, le champ ouvre l\'appareil photo.')
-                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-                ->maxSize(DepotRecu::TAILLE_MAX_KO)
-                ->storeFiles(false) // le fichier est traité et rangé par PreuvePaiement (disque privé, nom aléatoire)
-                ->extraInputAttributes(['capture' => 'environment']),
+            static::champPreuve()->label('Preuve du paiement (photo ou scan, facultative)'),
             Select::make('frais_connexe_id')->label('Frais connexe visé (facultatif)')
                 ->options(fn () => FraisConnexe::with('anneeAcademique')->orderByDesc('annee_academique_id')->get()
                     ->mapWithKeys(fn ($c) => [$c->id => "{$c->libelle} ({$c->anneeAcademique->libelle})"])->all()),
         ]);
+    }
+
+    /** Champ de preuve (photo ou PDF), partagé par la saisie d'un paiement et l'action « Joindre une preuve ». */
+    public static function champPreuve(): FileUpload
+    {
+        // Pas d'attribut `capture` : il peut empêcher de choisir un PDF sur certains téléphones (décision de Chadrack : photo OU PDF).
+        return FileUpload::make('preuve')
+            ->label('Preuve du paiement (photo ou scan)')
+            ->helperText('Photo (JPEG, PNG, WebP) ou PDF, 5 Mo au plus. Les photos sont réduites automatiquement (1 600 px). Sur téléphone, le sélecteur propose l\'appareil photo ou les fichiers.')
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+            ->maxSize(DepotRecu::TAILLE_MAX_KO)
+            ->storeFiles(false); // le fichier est traité et rangé par PreuvePaiement (disque privé, nom aléatoire)
     }
 
     public static function table(Table $table): Table
@@ -106,9 +113,40 @@ class PaiementResource extends ResourceFinances
                 Filter::make('annules')->label('Annulés seulement')->query(fn (Builder $query) => $query->whereNotNull('annule_le')),
             ])
             ->recordActions([
+                static::actionJoindrePreuve(),
                 static::actionAnnuler(),
             ])
             ->defaultSort('date_paiement', 'desc');
+    }
+
+    /**
+     * Joint une preuve à un paiement existant (saisi ou importé de la banque) qui n'en a pas, ou dont le reçu a été rejeté.
+     * Contrôles du fichier, rôle et journalisation : tout est dans PreuvePaiement (aucun doublon de règles ici).
+     */
+    public static function actionJoindrePreuve(): Action
+    {
+        return Action::make('joindre_preuve')
+            ->label('Joindre une preuve')
+            ->icon('heroicon-o-paper-clip')
+            ->visible(fn (Paiement $p) => (auth()->user()?->aUnRoleOuAdmin('controle_recus') ?? false)
+                && ! $p->estAnnule()
+                && ! $p->recus()->where('statut', '!=', 'rejete')->exists())
+            ->modalHeading('Joindre une preuve de paiement')
+            ->modalDescription('Photo ou PDF du reçu bancaire. La preuve crée un reçu validé, lié à ce paiement.')
+            ->schema([static::champPreuve()->required()])
+            ->action(function (Paiement $record, array $data) {
+                if (! $record->etudiant_id) {
+                    Notification::make()->title("Ce paiement n'a pas d'étudiant identifié : rapprochez-le d'abord (écran Écarts), puis joignez la preuve.")->danger()->send();
+
+                    return;
+                }
+                try {
+                    app(PreuvePaiement::class)->joindre($record, $data['preuve'], auth()->user());
+                    Notification::make()->title('Preuve jointe : reçu validé enregistré')->success()->send();
+                } catch (DomainException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+            });
     }
 
     public static function actionAnnuler(): Action

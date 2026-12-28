@@ -159,12 +159,14 @@ class M3PreuvePaiementTest extends TestCase
         $this->assertSame(2, Recu::count());
     }
 
-    public function test_le_champ_ouvre_l_appareil_photo_sur_mobile(): void
+    /** Remplace l'ancien test qui exigeait `capture` : un `capture` peut empêcher de choisir un PDF, le champ accepte donc photo ET PDF sans lui. */
+    public function test_le_champ_accepte_photo_et_pdf_sans_forcer_l_appareil_photo(): void
     {
         $this->actingAs($this->utilisateur('controle_recus'));
 
-        $html = $this->get('/admin/paiements/create')->assertOk()->getContent();
+        Livewire::test(CreatePaiement::class)->assertFormFieldExists('preuve', fn ($champ) => $champ->getAcceptedFileTypes() === ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+            && ! array_key_exists('capture', $champ->getExtraInputAttributes()));
 
-        $this->assertStringContainsString('capture="environment"', $html);
+        $this->assertStringNotContainsString('capture=', $this->get('/admin/paiements/create')->assertOk()->getContent());
     }
 }

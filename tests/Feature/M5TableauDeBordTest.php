@@ -118,6 +118,19 @@ class M5TableauDeBordTest extends TestCase
         $this->assertSame(3, collect($this->service()->evolution())->firstWhere('annee', '2026-2027')['etudiants']);
     }
 
+    /** Décision déléguée à Claude : diplômés, abandons et non réinscrits restent dans l'attendu du recouvrement (hors effectif). */
+    public function test_diplomes_et_abandons_restent_dans_l_attendu_du_recouvrement(): void
+    {
+        $avant = $this->service()->recouvrement($this->annee)['total'];
+        $this->eleve('DIP', $this->auditoire, 'diplome');
+        $this->eleve('ABN', $this->auditoire, 'abandon');
+        $apres = $this->service()->recouvrement($this->annee)['total'];
+
+        $this->assertSame($avant['attendu'] * 3, $apres['attendu']);   // trois inscriptions de 1 000 USD
+        $this->assertSame(3, $apres['inscriptions']);
+        $this->assertSame(1, $this->service()->effectifsEtudiants($this->annee)['total']); // l'effectif, lui, ne compte que les inscrits
+    }
+
     /** Décision de Chadrack : les paiements des archivés comptent ; leurs inscriptions restent dans l'attendu et le perçu. */
     public function test_les_archives_comptent_dans_le_recouvrement_mais_pas_dans_l_effectif(): void
     {

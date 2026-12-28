@@ -19,7 +19,7 @@ Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obliga
 
 Pour une inscription (étudiant, année, auditoire), tout en USD (devise de référence), en centimes entiers :
 
-- **Attendu** = frais de l'année pour l'auditoire (leurs tranches ; un frais sans tranche compte comme une tranche unique) + **frais connexes applicables** (ceux de l'année dont chaque critère renseigné correspond : **faculté**, **département** de l'auditoire de l'étudiant et, en option, auditoire ; un critère vide = tous ; payés une seule fois).
+- **Attendu** = frais de l'année pour l'auditoire (leurs tranches ; un frais sans tranche compte comme une tranche unique) + **frais connexes applicables** (ceux de l'année dont chaque critère renseigné correspond : **faculté** et **département** de l'auditoire de l'étudiant ; un critère vide = tous ; payés une seule fois). L'auditoire n'est plus un critère de paramétrage ; un ancien frais qui en avait un continue d'être limité à cet auditoire (décision I de `docs/decisions-metier.md`).
 - **Payé** = paiements *rapprochés* et non annulés de cette année, convertis en USD. Un paiement en CDF est converti au taux de la période de **sa date de paiement** ; arrondi au demi-centime vers le haut, paiement par paiement.
 - **Reste** = attendu − payé (jamais négatif ; le surplus est affiché à part comme excédent).
 - Les années clôturées gardent leurs montants d'origine (verrou M0). **Chadrack : le taux de l'époque s'applique, les anciens montants ne bougent pas.** Les frais exprimés en CDF sont convertis au taux en vigueur le premier jour de l'année académique ; les paiements en CDF, au taux de leur date de paiement. Saisir un nouveau taux (ou en changer la période future) ne modifie ni l'attendu des années passées ni le perçu déjà converti (un test le verrouille).
@@ -44,7 +44,11 @@ Un paiement en écart reste **exclu du reste à payer** tant qu'il n'est pas rap
 
 ## Saisie manuelle avec preuve jointe
 
-Finances → Paiements → Saisir : le service de contrôle des reçus et le super administrateur peuvent **joindre la preuve** (photo ou scan) : JPEG, PNG, WebP ou PDF, 5 Mo au plus, type vérifié sur le contenu, stocké sur le disque privé sous un nom aléatoire (jamais dans `public/`). Les photos sont réduites automatiquement (1 600 px, métadonnées retirées) avec le même service que l'espace étudiant. Sur téléphone, le champ propose l'appareil photo (`capture`). La preuve crée un **reçu validé**, lié au paiement, au nom de l'utilisateur qui saisit ; l'action est journalisée. Un fichier déjà enregistré (empreinte SHA-256) est refusé, et le paiement n'est alors pas créé.
+Finances → Paiements → Saisir : le service de contrôle des reçus et le super administrateur peuvent **joindre la preuve** (photo ou scan) : JPEG, PNG, WebP ou PDF, 5 Mo au plus, type vérifié sur le contenu, stocké sur le disque privé sous un nom aléatoire (jamais dans `public/`). Les photos sont réduites automatiquement (1 600 px, métadonnées retirées) avec le même service que l'espace étudiant. Le champ accepte photo **et** PDF dans un même sélecteur (Filament `FileUpload`), **sans** attribut `capture` (il peut empêcher de choisir un PDF sur certains téléphones) ; sur téléphone, le sélecteur du système propose en général l'appareil photo ou les fichiers. La preuve crée un **reçu validé**, lié au paiement, au nom de l'utilisateur qui saisit ; l'action est journalisée. Un fichier déjà enregistré (empreinte SHA-256) est refusé, et le paiement n'est alors pas créé.
+
+## Joindre une preuve après coup
+
+Finances → Paiements → action **« Joindre une preuve »** sur une ligne : pour un paiement **existant** (saisi ou importé de la banque) qui n'a **pas de preuve** ou dont le **reçu a été rejeté**. Elle n'apparaît pas si le paiement est annulé ou s'il a déjà un reçu non rejeté. Réservée à `controle_recus` et aux administrateurs (`super_admin`, `service_numerique`, via `User::aUnRoleOuAdmin('controle_recus')`). Le paiement doit avoir un **étudiant identifié** : sinon message « rapprochez-le d'abord (écran Écarts) » et rien n'est créé. Les contrôles (type lu sur le contenu, 5 Mo, réduction 1 600 px, doublon SHA-256, disque privé, nom aléatoire, reçu validé lié au paiement, journal « Preuve de paiement jointe ») sont ceux de `App\Services\PreuvePaiement`, sans duplication.
 
 ## Pas encore construit
 
