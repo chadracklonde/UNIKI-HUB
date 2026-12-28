@@ -109,18 +109,63 @@ class M4ComptesAdminTest extends TestCase
         }
     }
 
-    public function test_seul_le_super_administrateur_a_l_action(): void
+    public function test_seuls_scolarite_et_administrateurs_ont_l_action(): void
     {
-        foreach (['scolarite', 'comite', 'controle_recus', 'chef_de_service'] as $role) {
+        foreach (['comite', 'controle_recus', 'chef_de_service', 'etudiant', 'personnel'] as $role) {
             $this->actingAs($this->utilisateur($role));
             // Ces rôles n'ouvrent pas la fiche (ou n'y voient pas l'action) ; le service refuse de toute façon.
             $this->assertFalse(CompteEtudiant::peutGerer(auth()->user()));
         }
-        $this->actingAs($this->utilisateur('scolarite'));
-        Livewire::test(EditEtudiant::class, ['record' => $this->etudiant->getRouteKey()])->assertActionHidden('compteEtudiant');
+        foreach (['scolarite', 'super_admin', 'service_numerique'] as $role) {
+            $this->actingAs($this->utilisateur($role));
+            $this->assertTrue(CompteEtudiant::peutGerer(auth()->user()));
+            Livewire::test(EditEtudiant::class, ['record' => $this->etudiant->getRouteKey()])->assertActionVisible('compteEtudiant');
+        }
 
         $this->expectException(\DomainException::class);
-        app(CompteEtudiant::class)->creerOuReinitialiser($this->etudiant, $this->utilisateur('scolarite'));
+        app(CompteEtudiant::class)->creerOuReinitialiser($this->etudiant, $this->utilisateur('comite'));
+    }
+
+    public function test_la_scolarite_et_le_service_numerique_creent_puis_reinitialisent_le_compte(): void
+    {
+        foreach (['scolarite', 'service_numerique'] as $role) {
+            $this->etudiant->forceFill(['user_id' => null])->save();
+            User::role('etudiant')->delete();
+            $acteur = $this->utilisateur($role);
+            $this->actingAs($acteur);
+
+            $page = Livewire::test(EditEtudiant::class, ['record' => $this->etudiant->getRouteKey()])
+                ->assertActionVisible('compteEtudiant')
+                ->callAction('compteEtudiant')->assertNotified();
+            $premier = $page->get('motDePasseTemporaire');
+            $this->assertSame(10, strlen($premier));
+            $this->assertTrue(password_verify($premier, User::findOrFail($this->etudiant->fresh()->user_id)->password));
+
+            $page = Livewire::test(EditEtudiant::class, ['record' => $this->etudiant->getRouteKey()])->callAction('compteEtudiant');
+            $second = $page->get('motDePasseTemporaire');
+            $this->assertNotSame($premier, $second);
+            $user = User::findOrFail($this->etudiant->fresh()->user_id);
+            $this->assertTrue(password_verify($second, $user->password));
+            $this->assertFalse(password_verify($premier, $user->password));
+            $this->assertTrue($user->doit_changer_mot_de_passe);
+
+            // Journal : l'acteur est tracé ; jamais un mot de passe, ni en base ni dans la page rechargée.
+            $this->assertTrue(Activity::where('log_name', 'espace_etudiant')->where('causer_id', $acteur->id)->where('description', 'like', 'Compte étudiant créé%')->exists());
+            $this->assertTrue(Activity::where('log_name', 'espace_etudiant')->where('causer_id', $acteur->id)->where('description', 'like', 'Mot de passe étudiant réinitialisé%')->exists());
+            foreach (['users', 'etudiants', 'activity_log', 'sessions'] as $table) {
+                $contenu = json_encode(DB::table($table)->get());
+                $this->assertStringNotContainsString($premier, $contenu);
+                $this->assertStringNotContainsString($second, $contenu);
+            }
+            Livewire::test(EditEtudiant::class, ['record' => $this->etudiant->getRouteKey()])->assertSet('motDePasseTemporaire', null)->assertDontSee($second);
+        }
+    }
+
+    public function test_aucune_action_de_compte_pour_comite_controle_et_chef_de_service(): void
+    {
+        foreach (['comite', 'controle_recus', 'chef_de_service'] as $role) {
+            $this->actingAs($this->utilisateur($role))->get('/admin/etudiants/'.$this->etudiant->getRouteKey().'/edit')->assertForbidden();
+        }
     }
 
     public function test_aucune_creation_en_masse_et_un_seul_etudiant_par_appel(): void

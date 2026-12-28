@@ -27,12 +27,12 @@ class M3AccesTest extends TestCase
         $this->preparerDonneesFinancieres();
     }
 
-    public function test_controle_recus_et_super_admin_ouvrent_tous_les_ecrans_financiers(): void
+    public function test_controle_recus_et_administrateurs_ouvrent_tous_les_ecrans_financiers(): void
     {
         $this->paiementRapproche(400);
         Recu::create(['etudiant_id' => $this->etudiant->id]);
 
-        foreach (['controle_recus', 'super_admin'] as $role) {
+        foreach (['controle_recus', 'super_admin', 'service_numerique'] as $role) {
             $this->actingAs($this->utilisateur($role));
             foreach (self::PAGES_FINANCES as $page) {
                 $this->get($page)->assertOk();
@@ -50,9 +50,9 @@ class M3AccesTest extends TestCase
         }
     }
 
-    public function test_etudiant_personnel_service_numerique_et_visiteur_n_entrent_pas_dans_le_panneau(): void
+    public function test_etudiant_personnel_et_visiteur_n_entrent_pas_dans_le_panneau(): void
     {
-        foreach (['etudiant', 'personnel', 'service_numerique'] as $role) {
+        foreach (['etudiant', 'personnel'] as $role) {
             $this->actingAs($this->utilisateur($role));
             foreach (self::PAGES_FINANCES as $page) {
                 $this->get($page)->assertForbidden();
@@ -171,7 +171,7 @@ class M3AccesTest extends TestCase
     {
         $recu = $this->recuAvecFichier();
 
-        foreach (['controle_recus', 'super_admin'] as $role) {
+        foreach (['controle_recus', 'super_admin', 'service_numerique'] as $role) {
             $this->actingAs($this->utilisateur($role))->get(route('recus.fichier', $recu))->assertOk();
         }
         $proprietaire = $this->utilisateur('etudiant');

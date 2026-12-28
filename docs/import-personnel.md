@@ -1,6 +1,6 @@
 # Importer la liste du personnel (module M2)
 
-Écran **Personnel → Personnel → Importer (Excel)**, réservé au **super administrateur** (comme la saisie du personnel : le comité et les chefs de service ne voient pas le bouton). Le bouton **Modèle de fichier** télécharge un classeur avec les en-têtes et deux lignes d'exemple **fictives**.
+Écran **Personnel → Personnel → Importer (Excel)**, réservé au **super administrateur et au Service Numérique** (comme la saisie du personnel : le comité et les chefs de service ne voient pas le bouton). Le bouton **Modèle de fichier** télécharge un classeur avec les en-têtes et deux lignes d'exemple **fictives**.
 
 Une ligne = une fiche. Fichier Excel (`.xlsx`) ou CSV (virgule). Les valeurs sont lues comme du **texte brut** : aucune formule n'est jamais évaluée.
 
@@ -20,7 +20,7 @@ Première ligne = en-têtes, dans cet ordre ou non. Casse, accents, espaces et t
 | `nom` | oui | |
 | `postnom`, `prenom` | non | |
 | `sexe` | oui | `M` ou `F` (ou `Masculin` / `Féminin`) |
-| `date_naissance` | non | `JJ/MM/AAAA` (ou `AAAA-MM-JJ`, ou date Excel) |
+| `date_naissance` | **oui** | `JJ/MM/AAAA` (ou `AAAA-MM-JJ`, ou date Excel). Absente ou invalide : la ligne est refusée (« Date de naissance manquante. » / « Date de naissance « … » invalide »). La saisie manuelle d'une fiche, elle, ne l'exige pas |
 | `telephone`, `email` | non | l'e-mail, s'il est rempli, doit être valide |
 | `categorie` | oui | libellé ou préfixe de matricule d'une catégorie **active** du paramétrage |
 | `grade`, `fonction` | non | texte libre |
@@ -32,8 +32,8 @@ Catégorie, statut, service et faculté doivent exister : **l'import n'en crée 
 
 ## Résultat
 
-- **Doublons** (ignorés, jamais écrasés) : même matricule (archivés compris), ou même nom + postnom + prénom + date de naissance (casse et accents indifférents), y compris deux fois dans le même fichier. Sans date de naissance, seul le matricule permet de détecter un doublon.
-- **Erreurs** : la ligne est refusée avec son numéro (la ligne 1 est celle des en-têtes), les autres lignes sont importées. Colonne obligatoire absente, fichier trop long : message « Fichier : … ».
+- **Doublons** (ignorés, jamais écrasés) : même matricule (archivés compris), ou même nom + postnom + prénom + date de naissance (casse et accents indifférents), y compris deux fois dans le même fichier.
+- **Erreurs** : la ligne est refusée avec son numéro (la ligne 1 est celle des en-têtes), les autres lignes sont importées. Colonne obligatoire absente (y compris `date_naissance`), fichier trop long : message « Fichier : … ».
 - Chaque fiche est créée dans sa propre transaction et journalisée (journal des actions) comme une saisie manuelle.
 - Le rapport (créés, doublons ignorés, erreurs ; 15 lignes de détail au plus) s'affiche à l'écran à la fin de l'import.
 

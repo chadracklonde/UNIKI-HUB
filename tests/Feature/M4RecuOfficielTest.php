@@ -30,7 +30,7 @@ class M4RecuOfficielTest extends TestCase
         $r = $this->actingAs($this->etudiant->user)->get(route('etudiant.recu-officiel', $p->id))->assertOk();
         $r->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $r->getContent());
-        $this->assertStringContainsString('recu-'.str_pad((string) $p->id, 6, '0', STR_PAD_LEFT).'.pdf', $r->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('recu-UNIKI-'.str_pad((string) $p->id, 6, '0', STR_PAD_LEFT).'.pdf', $r->headers->get('Content-Disposition'));
         $this->assertTrue(Activity::where('description', 'like', 'Téléchargement du reçu officiel%')->where('causer_id', $this->etudiant->user_id)->exists());
     }
 
@@ -60,10 +60,31 @@ class M4RecuOfficielTest extends TestCase
         $this->actingAs($this->etudiant->user)->get(route('etudiant.recu-officiel', $p->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_le_numero_par_defaut_est_uniki_suivi_de_six_chiffres(): void
+    {
+        $p = $this->paiementRapproche(400);
+        $p->forceFill(['id' => 123])->saveQuietly(); // identifiant fictif pour vérifier le format exact
+        $this->assertSame('UNIKI-000123', NumeroRecu::pour($p->fresh()));
+    }
+
+    public function test_relancer_le_seeder_ne_remplace_pas_un_prefixe_existant(): void
+    {
+        Parametre::where('cle', NumeroRecu::CLE_PREFIXE)->update(['valeur' => 'UK-R-']);
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->assertSame('UK-R-', Parametre::lire(NumeroRecu::CLE_PREFIXE));
+
+        Parametre::where('cle', NumeroRecu::CLE_PREFIXE)->update(['valeur' => null]); // vide volontairement : jamais « réparé »
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->assertNull(Parametre::lire(NumeroRecu::CLE_PREFIXE));
+
+        Parametre::where('cle', NumeroRecu::CLE_PREFIXE)->delete(); // absent : recréé avec la valeur par défaut
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->assertSame('UNIKI-', Parametre::lire(NumeroRecu::CLE_PREFIXE));
+    }
+
     public function test_le_numero_est_stable_et_son_prefixe_se_regle_dans_les_parametres(): void
     {
         $p = $this->paiementRapproche(400);
-        $this->assertSame(str_pad((string) $p->id, 6, '0', STR_PAD_LEFT), NumeroRecu::pour($p)); // aucun préfixe imposé tant que non réglé
 
         Parametre::where('cle', NumeroRecu::CLE_PREFIXE)->update(['valeur' => 'UK-R-']);
         $this->assertSame('UK-R-'.str_pad((string) $p->id, 6, '0', STR_PAD_LEFT), NumeroRecu::pour($p));

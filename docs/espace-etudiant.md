@@ -10,6 +10,8 @@ Pages légères (Blade, une seule feuille de style de 6 Ko, **aucun JavaScript**
 | Paiements et reçus | `/etudiant/paiements` | paiements rapprochés (+ reçu officiel PDF), reçus déposés avec leur statut (en attente, validé, rejeté + motif) |
 | Déposer un reçu | `/etudiant/recus/deposer` | formulaire de dépôt |
 | Mot de passe | `/etudiant/mot-de-passe` | changement (obligatoire à la première connexion) |
+| Mot de passe oublié | `/etudiant/mot-de-passe-oublie` | demande d'un lien par e-mail (matricule) |
+| Nouveau mot de passe | `/etudiant/mot-de-passe/reinitialiser/{jeton}` | page ouverte par le lien reçu par e-mail |
 
 ## Connexion (F4.1) : choix et sécurité
 
@@ -18,17 +20,38 @@ Pages légères (Blade, une seule feuille de style de 6 Ko, **aucun JavaScript**
 - **Limitation des tentatives** : 5 échecs en 15 minutes par couple (matricule saisi, adresse IP), et 20 par adresse IP ; le blocage s'applique aussi aux matricules inexistants. Le changement de mot de passe est limité à 5 essais.
 - **CSRF** sur tous les formulaires (419 sans jeton), session régénérée à la connexion, pas de « se souvenir de moi » (téléphones partagés), pages jamais mises en cache (`no-store`), `X-Frame-Options: DENY`, `script-src 'none'` (aucun script autorisé).
 - **Mots de passe** hachés (bcrypt) ; jamais écrits dans le journal. *(Correction au passage : le journal des modifications de `users` enregistrait jusqu'ici l'empreinte du mot de passe ; elle est maintenant exclue.)*
-- **Journal** (`activity_log`, journal « espace_etudiant ») : connexion, échec de connexion sur un compte existant, blocage, déconnexion, changement de mot de passe, dépôt de reçu, téléchargement d'un reçu officiel, création et réinitialisation de compte (avec l'adresse IP quand elle est connue).
+- **Journal** (`activity_log`, journal « espace_etudiant ») : connexion, mot de passe oublié (demande, réinitialisation), échec de connexion sur un compte existant, blocage, déconnexion, changement de mot de passe, dépôt de reçu, téléchargement d'un reçu officiel, création et réinitialisation de compte (avec l'adresse IP quand elle est connue).
 - Comptes désactivés (`users.actif = false`) : connexion refusée, session coupée à la requête suivante. Fiche archivée : plus d'accès.
 
 ## Comptes : création et réinitialisation par l'administration
 
-**Pas de réinitialisation par e-mail** (aucun service d'e-mail n'est prévu ; le cahier demande une réinitialisation « sécurisée », pas un envoi automatique). La première connexion et le « mot de passe oublié » passent par la scolarité :
+La **première connexion** passe toujours par la scolarité ; le **mot de passe oublié** peut se faire par e-mail (section suivante) ou, à défaut d'adresse e-mail sur la fiche, par la scolarité :
 
-- **Super administrateur** : *Scolarité → Étudiants → Ouvrir la fiche → « Créer le compte de l'étudiant »* (ou « Réinitialiser le mot de passe »). Un mot de passe temporaire **aléatoire** (10 caractères, sans caractères ambigus) s'affiche **une seule fois** en haut de la page ; il n'est ni en base, ni en cache, ni en session, ni dans le journal. À remettre à l'étudiant en main propre. « Masquer » ou un rechargement l'efface.
-- **Service Numérique** (accès SSH) : `php artisan etudiants:compte MATRICULE` (même effet, mot de passe affiché une fois dans le terminal). *Le Service Numérique n'a pas accès au panneau (décision de M0) ; la ligne de commande est donc son outil.*
+- **Scolarité, super administrateur et Service Numérique** : *Scolarité → Étudiants → Ouvrir la fiche → « Créer le compte de l'étudiant »* (ou « Réinitialiser le mot de passe »). Un mot de passe temporaire **aléatoire** (10 caractères, sans caractères ambigus) s'affiche **une seule fois** en haut de la page ; il n'est ni en base, ni en cache, ni en session, ni dans le journal. À remettre à l'étudiant en main propre. « Masquer » ou un rechargement l'efface.
+- **Service Numérique** (accès SSH) : `php artisan etudiants:compte MATRICULE` (même effet, mot de passe affiché une fois dans le terminal). Le Service Numérique a aussi les mêmes droits que le super administrateur dans le panneau (voir « Rôles et droits » ci-dessous).
 - Un compte à la fois : **aucune création en masse**, aucun mot de passe par défaut. À sa première connexion, l'étudiant doit choisir un mot de passe (10 caractères au moins, lettres et chiffres, différent du temporaire et du matricule) ; les autres appareils connectés sont déconnectés.
 - Un compte lié à une fiche mais portant d'autres rôles (ex. administrateur) n'est jamais réinitialisé par cette action.
+
+## Mot de passe oublié par e-mail
+
+Page **« Mot de passe oublié ? »** sur la connexion : l'étudiant saisit son **matricule**. L'e-mail utilisé est celui de la **fiche** de l'étudiant (colonne *E-mail* de *Scolarité → Étudiants*), jamais l'adresse technique du compte (`etudiant-<id>@etudiants.uniki-hub.invalid`). Tous les étudiants n'ont pas d'e-mail : sans adresse valide sur la fiche, rien n'est envoyé et l'étudiant passe par la scolarité.
+
+- **Réponse toujours identique** : le même message (« Si ce matricule correspond à un compte actif avec une adresse e-mail enregistrée, un lien vient de lui être envoyé… Sans nouvelle dans quelques minutes, contactez la scolarité ») s'affiche, que le matricule existe ou non, que la fiche ait un e-mail ou non, que le compte soit actif ou désactivé. La recherche et l'envoi se font **après** l'envoi de la réponse (`defer`) : la durée visible ne dépend pas de l'existence du compte ni de la lenteur du serveur de courrier. *Limite : si l'hébergement n'envoie pas la réponse avant la fin du script (pas de FastCGI / LiteSpeed), la latence du serveur de courrier peut rester mesurable ; un hachage factice égalise au moins le reste.*
+- **Lien à usage unique, valable 60 minutes**, de la forme `/etudiant/mot-de-passe/reinitialiser/<jeton>` : il ne contient **que** le jeton (ni matricule, ni identifiant). Pour s'en servir, l'étudiant saisit aussi son matricule, puis un nouveau mot de passe (mêmes règles que le reste de l'espace : 10 caractères au moins, lettres et chiffres, différent du matricule). Le jeton est **stocké haché** (courtier de mots de passe de Laravel, fournisseur `etudiants`, table `password_reset_tokens`) et supprimé dès l'utilisation. Jeton faux, expiré, déjà utilisé, matricule qui ne correspond pas : **une seule et même erreur**.
+- **Limitation des tentatives** (comptée que le matricule existe ou non) : 10 demandes par 15 minutes et par adresse IP ; 3 demandes par heure et par matricule (au-delà, la demande est ignorée sans changer la réponse) ; une demande par minute au plus qui génère un lien ; 5 échecs de réinitialisation par 15 minutes et par adresse IP.
+- **Après la réinitialisation** : le mot de passe temporaire éventuel est remplacé (plus d'obligation de le changer), les sessions ouvertes ailleurs sont coupées ; l'étudiant se connecte ensuite normalement.
+- **Journal** (`espace_etudiant`) : « Demande de réinitialisation du mot de passe par e-mail », « … sans suite » (fiche sans e-mail valide), « Mot de passe réinitialisé par e-mail », « … refusée (lien invalide ou expiré) », avec l'adresse IP. **Jamais** le jeton, le lien, l'adresse e-mail ni un mot de passe.
+- **E-mail** : texte brut, en français, sobre (sujet « Uniki Hub – nouveau mot de passe »), envoyé immédiatement (aucune file d'attente). Avec `MAIL_MAILER=log` (développement), le message complet, **lien compris**, est écrit dans `storage/logs/laravel.log` : ne jamais utiliser ce pilote en production. Réglage SMTP à faire sur LWS : voir `docs/deploiement-lws.md`.
+
+## Rôles et droits
+
+| Rôle | Dans l'administration | Comptes étudiants |
+| --- | --- | --- |
+| `super_admin`, `service_numerique` | **mêmes droits, tout le panneau** (paramétrage, comptes et rôles, étudiants, personnel, finances, tableau de bord et exports) | créer / réinitialiser ; `php artisan etudiants:compte` |
+| `scolarite` | étudiants (fiche, situation et paiements en lecture) | **créer / réinitialiser** depuis la fiche |
+| autres rôles | inchangés | aucun droit |
+
+Le test unique est `User::estAdministrateur()` (super_admin **ou** service_numerique) ; aucun contrôle ne teste `super_admin` directement (`tests/Feature/AccesParRoleTest.php` le vérifie et décrit la matrice complète par rôle).
 
 ## Isolation : « un étudiant ne voit que ses données »
 
@@ -41,6 +64,7 @@ Pages légères (Blade, une seule feuille de style de 6 Ko, **aucun JavaScript**
 
 Champs : fichier, référence du reçu, montant, devise (devises actives), date du reçu (pas dans le futur), frais concerné (facultatif : une tranche ou un frais connexe de **sa dernière inscription**, vérifié côté serveur). Le reçu est créé **en attente**, toujours au nom de l'étudiant connecté (aucun champ « étudiant » dans le formulaire ; `statut`, `paiement_id`, etc. envoyés par un formulaire truqué sont ignorés). Il n'est **pas** rapproché ici : le service de contrôle le traite dans *Finances → Reçus*, et M3 le rattache automatiquement au paiement dont la référence correspond.
 
+- **Champ du formulaire** : `<input type="file" accept="image/*,application/pdf" capture="environment">`, sans JavaScript. Sur un téléphone, il propose l'**appareil photo** (arrière) pour photographier le reçu ; un PDF reste possible. Ce n'est qu'une **aide côté navigateur** : le serveur vérifie toujours le contenu réel du fichier (voir ci-dessous). *Le comportement exact de `capture` avec un `accept` mixte varie selon le navigateur (appareil photo ouvert directement, ou menu « appareil photo / fichiers ») : à vérifier sur de vrais téléphones.* Le champ a son `label` et une aide reliée (`aria-describedby`).
 - **Types acceptés** : JPEG, PNG, WebP et PDF, vérifiés sur le **contenu** du fichier (pas sur l'extension ni sur le type annoncé par le navigateur). Un nom en `.php` est refusé d'emblée. **Taille maximale : 5 Mo** (`DepotRecu::TAILLE_MAX_KO`) ; sur l'hébergement, `upload_max_filesize` et `post_max_size` doivent être au moins à 6 Mo.
 - **Stockage** : disque privé (`storage/app/private/recus/<étudiant>/<40 caractères aléatoires>.<jpg|png|webp|pdf>`), l'extension venant du type réel ; jamais dans `public/`.
 - **Images réduites avec GD** : côté le plus long ramené à 1 600 px, ré-encodées en JPEG (qualité 80, fond blanc, orientation des photos de téléphone appliquée). Cela supprime aussi les métadonnées (position GPS). Les photos de plus de 16 millions de pixels ne sont pas décodées (mémoire de l'hébergement mutualisé) : elles sont conservées telles quelles. Les PDF sont conservés tels quels.
@@ -50,7 +74,7 @@ Champs : fichier, référence du reçu, montant, devise (devises actives), date 
 
 Pour tout paiement **rapproché et non annulé** : PDF (DomPDF, format A5) aux couleurs de l'Université (bleu `#0D1C9E`, jaune `#FFE600`, logo) avec numéro de reçu, matricule, nom, année, auditoire, date, référence du paiement, montant dans la devise d'origine et, si converti, l'équivalent USD (même conversion que le reste à payer, `SituationFinanciere::enReference`).
 
-**Numéro du reçu** (format *à confirmer*) : `<préfixe><identifiant du paiement sur 6 chiffres>`, stable. Le préfixe se règle dans *Administration → Réglages → `recu_officiel_prefixe`* (vide tant qu'il n'est pas décidé : le numéro est alors seulement `000123`). Le réglage est créé par `php artisan db:seed --force` (sans risque : il ne modifie pas les réglages existants).
+**Numéro du reçu** : `<préfixe><identifiant du paiement sur 6 chiffres>`, stable, par exemple `UNIKI-000123`. Le préfixe est le réglage `recu_officiel_prefixe` (*Administration → Réglages*). `php artisan db:seed --force` le crée avec la valeur `UNIKI-` **seulement s'il n'existe pas** : une valeur existante, même vide ou modifiée, n'est jamais remplacée. *Sur une installation où le réglage existait déjà vide, le renseigner à la main dans Réglages.*
 
 ## Situation financière affichée
 
@@ -62,7 +86,7 @@ Tous les montants viennent de `App\Services\SituationFinanciere` (aucun recalcul
 
 **Audité une fois avec axe-core 4.x** (règles WCAG 2.0/2.1/2.2 A et AA + bonnes pratiques ; Chromium via Playwright ; base SQLite fictive ; largeurs 390 px et 1280 px) sur la connexion, la fiche, la situation financière, les paiements et reçus, le dépôt de reçu et le changement de mot de passe, **y compris les états d'erreur** de ces formulaires : 18 pages/états sur 2 largeurs. Avant correction : 1 règle violée (`region` : le pied de page était hors de tout repère) sur chacune des 18 pages/états ; après : **0 violation**. Le contraste des couleurs (texte, badges, messages) est contrôlé par axe et ne signale rien. L'audit n'est pas rejoué automatiquement dans la CI : à refaire après un changement de présentation.
 
-**Non vérifié, à tester par une personne** : lecture au lecteur d'écran (NVDA, TalkBack, VoiceOver) ; un audit automatisé ne détecte qu'une partie des problèmes et ne dit rien de la clarté des libellés, de l'ordre de lecture réel ni de l'utilisabilité ; navigation complète au clavier seul et ordre de focus (l'ordre suit l'ordre du document, sans `tabindex` positif, mais il n'a pas été parcouru à la main) ; zoom à 200 % et texte agrandi sur un vrai téléphone ; mode contraste élevé ; formulaire de dépôt avec appareil photo ; pages d'erreur (403, 404, 419) et le reçu officiel PDF (non balisé pour l'accessibilité). Le panneau d'administration Filament n'a pas été audité.
+**Non vérifié, à tester par une personne** : lecture au lecteur d'écran (NVDA, TalkBack, VoiceOver) ; un audit automatisé ne détecte qu'une partie des problèmes et ne dit rien de la clarté des libellés, de l'ordre de lecture réel ni de l'utilisabilité ; navigation complète au clavier seul et ordre de focus (l'ordre suit l'ordre du document, sans `tabindex` positif, mais il n'a pas été parcouru à la main) ; zoom à 200 % et texte agrandi sur un vrai téléphone ; mode contraste élevé ; formulaire de dépôt avec appareil photo (l'attribut `capture` est ajouté et testé côté serveur, mais jamais essayé sur un vrai téléphone) ; pages d'erreur (403, 404, 419) et le reçu officiel PDF (non balisé pour l'accessibilité). Le panneau d'administration Filament n'a pas été audité.
 
 ## Police et langue
 
@@ -73,4 +97,4 @@ Tous les montants viennent de `App\Services\SituationFinanciere` (aucun recalcul
 
 ## Hors périmètre
 
-Paiement en ligne, notifications SMS ou e-mail, mot de passe oublié par e-mail, notes et horaires, application mobile native.
+Paiement en ligne, notifications SMS ou autres e-mails que le lien de mot de passe oublié, notes et horaires, application mobile native.

@@ -6,9 +6,9 @@ use App\Models\Paiement;
 use App\Models\Parametre;
 
 /**
- * Numéro du reçu officiel (F4.4). Le format définitif est « à confirmer » : le numéro est stable, dérivé de
- * l'identifiant du paiement (6 chiffres minimum), précédé d'un préfixe que le super administrateur règle dans
- * Réglages → « recu_officiel_prefixe » (vide tant que non décidé). Exemple : préfixe « UK-R- » → « UK-R-000123 ».
+ * Numéro du reçu officiel (F4.4) : stable, dérivé de l'identifiant du paiement (6 chiffres minimum), précédé du
+ * préfixe du réglage « recu_officiel_prefixe » (« UNIKI- » à la création, modifiable par le super administrateur
+ * dans Réglages). Exemple : « UNIKI-000123 ».
  */
 class NumeroRecu
 {

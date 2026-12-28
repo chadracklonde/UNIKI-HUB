@@ -42,6 +42,8 @@ class M4AccessibiliteTest extends TestCase
         // La connexion se consulte sans session.
         $this->post(route('etudiant.deconnexion'));
         $titres['Connexion'] = $this->get($pages['Connexion'])->assertOk()->getContent();
+        $titres['Mot de passe oublié'] = $this->get(route('etudiant.oublie'))->assertOk()->getContent();
+        $titres['Nouveau mot de passe'] = $this->get(route('etudiant.reinitialisation', str_repeat('a', 64)))->assertOk()->getContent();
         $this->seConnecter('T-001');
         foreach ($this->pagesConnectees() as $nom => $url) {
             $titres[$nom] = $this->get($url)->assertOk()->getContent();
@@ -77,7 +79,11 @@ class M4AccessibiliteTest extends TestCase
         $this->connecte();
         $formulaires = [route('etudiant.deposer'), route('etudiant.mot-de-passe')];
         $this->post(route('etudiant.deconnexion'));
-        $pages = [$this->get(route('etudiant.connexion'))->getContent()];
+        $pages = [
+            $this->get(route('etudiant.connexion'))->getContent(),
+            $this->get(route('etudiant.oublie'))->getContent(),
+            $this->get(route('etudiant.reinitialisation', str_repeat('a', 64)))->getContent(),
+        ];
         $this->seConnecter('T-001');
         foreach ($formulaires as $url) {
             $pages[] = $this->get($url)->getContent();
@@ -107,6 +113,13 @@ class M4AccessibiliteTest extends TestCase
         $html = $this->from(route('etudiant.connexion'))->followingRedirects()->post(route('etudiant.connexion.envoyer'), ['matricule' => '', 'mot_de_passe' => ''])->getContent();
         $this->assertStringContainsString('aria-invalid="true" aria-describedby="e-matricule"', $html);
         $this->assertStringContainsString('id="e-matricule"', $html);
+
+        // Mot de passe oublié et nouveau mot de passe : idem.
+        $html = $this->from(route('etudiant.oublie'))->followingRedirects()->post(route('etudiant.oublie.envoyer'), ['matricule' => ''])->getContent();
+        $this->assertStringContainsString('aria-invalid="true" aria-describedby="e-matricule"', $html);
+        $html = $this->from(route('etudiant.reinitialisation', str_repeat('a', 64)))->followingRedirects()
+            ->post(route('etudiant.reinitialisation.envoyer', str_repeat('a', 64)), ['matricule' => 'T-001', 'nouveau_mot_de_passe' => 'court', 'nouveau_mot_de_passe_confirmation' => 'court'])->getContent();
+        $this->assertStringContainsString('aria-describedby="e-nouveau"', $html);
 
         // Changement de mot de passe : idem.
         $this->avecCompte($this->etudiant);

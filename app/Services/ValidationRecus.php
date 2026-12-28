@@ -30,7 +30,7 @@ class ValidationRecus
 
     private function verifier(Recu $recu, User $par): void
     {
-        if (! $par->hasAnyRole(['super_admin', 'controle_recus'])) {
+        if (! $par->aUnRoleOuAdmin('controle_recus')) {
             throw new DomainException('Action réservée au service de contrôle des reçus.');
         }
         if ($recu->statut !== 'en_attente') {

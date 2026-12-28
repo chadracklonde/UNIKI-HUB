@@ -22,10 +22,10 @@ class CompteEtudiant
 
     private const LONGUEUR = 10;
 
-    /** Qui peut créer ou réinitialiser un compte étudiant. */
+    /** Qui peut créer ou réinitialiser un compte étudiant : scolarité, super administrateur, Service Numérique. */
     public static function peutGerer(?User $user): bool
     {
-        return $user !== null && $user->actif && $user->hasRole('super_admin');
+        return $user !== null && $user->actif && $user->aUnRoleOuAdmin('scolarite');
     }
 
     /**
@@ -36,7 +36,7 @@ class CompteEtudiant
     public function creerOuReinitialiser(Etudiant $etudiant, ?User $par = null, string $canal = 'administration'): array
     {
         if ($par !== null && ! self::peutGerer($par)) {
-            throw new DomainException('Action réservée au super administrateur.');
+            throw new DomainException('Action réservée à la scolarité et aux administrateurs.');
         }
         if ($etudiant->trashed()) {
             throw new DomainException('Cette fiche est archivée : restaurez-la avant de créer un compte.');

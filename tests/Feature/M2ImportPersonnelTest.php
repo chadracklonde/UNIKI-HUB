@@ -204,6 +204,45 @@ class M2ImportPersonnelTest extends TestCase
         $this->assertTrue(Personnel::aUnRattachement(1, null) && Personnel::aUnRattachement(null, 2) && ! Personnel::aUnRattachement(null, ''));
     }
 
+    public function test_la_date_de_naissance_est_obligatoire_a_l_import(): void
+    {
+        $r = $this->importer([
+            $this->ligne(['matricule' => 'D1', 'date_naissance' => '']),
+            $this->ligne(['matricule' => 'D2', 'date_naissance' => null]),
+            $this->ligne(['matricule' => 'D3', 'date_naissance' => 'inconnue']),
+            $this->ligne(['matricule' => 'D4', 'date_naissance' => '1980-03-15']),
+        ]);
+
+        $this->assertSame([2, 3, 4], array_keys($r->erreurs));
+        $this->assertSame('Date de naissance manquante.', $r->erreurs[2]);
+        $this->assertSame('Date de naissance manquante.', $r->erreurs[3]);
+        $this->assertStringContainsString('Date de naissance « inconnue » invalide', $r->erreurs[4]);
+        $this->assertSame(1, $r->crees);
+        $this->assertSame(['D4'], Personnel::pluck('matricule')->all());
+    }
+
+    public function test_une_colonne_date_de_naissance_absente_refuse_tout_le_fichier(): void
+    {
+        $sans = $this->ligne(['matricule' => 'D5']);
+        unset($sans['date_naissance']);
+        $r = $this->importer([$sans]);
+
+        $this->assertSame([1], array_keys($r->erreurs));
+        $this->assertStringContainsString('date_naissance', $r->erreurs[1]);
+        $this->assertSame(0, Personnel::count());
+    }
+
+    public function test_le_modele_de_fichier_contient_une_date_de_naissance_valide_par_exemple(): void
+    {
+        $lignes = (new \App\Exports\ModeleImportPersonnel)->array();
+        $col = array_search('date_naissance', $lignes[0], true);
+        $this->assertNotFalse($col);
+        foreach (array_slice($lignes, 1) as $exemple) {
+            $this->assertNotEmpty($exemple[$col]);
+            \App\Support\LectureCellules::date($exemple[$col]); // ne lève pas d'exception
+        }
+    }
+
     public function test_sexe_dates_email_et_nom_invalides_n_empechent_pas_les_autres_lignes(): void
     {
         $r = $this->importer([

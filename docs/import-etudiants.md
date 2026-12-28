@@ -1,6 +1,6 @@
 # Importer la liste des étudiants (module M1)
 
-Écran **Étudiants → Importer (Excel)**, réservé à la scolarité et au super administrateur. Fichier Excel (`.xlsx`) ou CSV, 5 Mo au plus. Une ligne = un étudiant et son inscription pour l'année académique choisie.
+Écran **Étudiants → Importer (Excel)**, réservé à la scolarité, au super administrateur et au Service Numérique. Fichier Excel (`.xlsx`) ou CSV, 5 Mo au plus. Une ligne = un étudiant et son inscription pour l'année académique choisie.
 
 Première ligne = en-têtes, dans cet ordre ou non :
 
@@ -22,4 +22,4 @@ Faculté, département et auditoire doivent exister dans le paramétrage : l'imp
 
 ## Format du matricule (réglage du super administrateur)
 
-Réglage `matricule_etudiant_format` (écran Réglages). Éléments reconnus : `{SIGLE}` (sigle de la faculté), `{ANNEE}` (année de début de l'année académique), `{SEQ:n}` (compteur sur n chiffres, qui repart de 1 pour chaque préfixe identique). Exemple : `{SIGLE}-{ANNEE}-{SEQ:4}` donne `DR-2026-0001`. Le format doit contenir `{SEQ:n}` ; sinon il est ignoré et le matricule se saisit à la main. Le format officiel reste à décider par Chadrack.
+Réglage `matricule_etudiant_format` (écran Réglages). Éléments reconnus : `{SIGLE}` (sigle de la faculté), `{ANNEE}` (année de début de l'année académique), `{SEQ:n}` (compteur sur n chiffres, qui repart de 1 pour chaque préfixe identique). Exemple : `{SIGLE}-{ANNEE}-{SEQ:4}` donne `DR-2026-0001`. Le format doit contenir `{SEQ:n}` ; sinon il est ignoré et le matricule se saisit à la main. **Décision de Chadrack : les matricules sont saisis à la main, aucun format n'est imposé.** Le réglage reste vide (saisie obligatoire) ; le générateur est facultatif et ne sert que si le super administrateur renseigne un format.

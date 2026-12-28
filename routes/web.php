@@ -4,6 +4,7 @@ use App\Http\Controllers\Etudiant\ConnexionController;
 use App\Http\Controllers\Etudiant\DepotRecuController;
 use App\Http\Controllers\Etudiant\EspaceController;
 use App\Http\Controllers\Etudiant\MotDePasseController;
+use App\Http\Controllers\Etudiant\MotDePasseOublieController;
 use App\Http\Controllers\Etudiant\RecuOfficielController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,12 @@ Route::get('/recus/{recu}/fichier', \App\Http\Controllers\RecuFichierController:
 Route::prefix('etudiant')->name('etudiant.')->middleware(\App\Http\Middleware\EnTetesEspaceEtudiant::class)->group(function () {
     Route::get('connexion', [ConnexionController::class, 'afficher'])->name('connexion');
     Route::post('connexion', [ConnexionController::class, 'connecter'])->name('connexion.envoyer');
+
+    // Mot de passe oublié (par e-mail) : sans connexion ; limitation des demandes dans le contrôleur.
+    Route::get('mot-de-passe-oublie', [MotDePasseOublieController::class, 'formulaire'])->name('oublie');
+    Route::post('mot-de-passe-oublie', [MotDePasseOublieController::class, 'envoyer'])->name('oublie.envoyer');
+    Route::get('mot-de-passe/reinitialiser/{token}', [MotDePasseOublieController::class, 'formulaireReinitialisation'])->where('token', '[A-Za-z0-9]{40,100}')->name('reinitialisation');
+    Route::post('mot-de-passe/reinitialiser/{token}', [MotDePasseOublieController::class, 'reinitialiser'])->where('token', '[A-Za-z0-9]{40,100}')->name('reinitialisation.envoyer');
 
     // La déconnexion reste possible pour tout compte connecté (même désactivé ou non rattaché à une fiche).
     Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('auth')->name('deconnexion');

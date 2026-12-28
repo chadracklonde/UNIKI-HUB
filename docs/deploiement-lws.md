@@ -52,7 +52,7 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 
 - Dans `.env` de production : `SESSION_SECURE_COOKIE=true` (cookie de session limité au HTTPS) et `SESSION_LIFETIME` à ajuster si besoin (120 minutes par défaut).
 - Dépôt de reçus : réglages PHP `upload_max_filesize` et `post_max_size` à 6 Mo au moins (la limite applicative est de 5 Mo) ; extension `fileinfo` obligatoire, `gd` (et `exif`) recommandées pour réduire les photos.
-- Relancer `php artisan db:seed --force` après la mise à jour (crée le réglage `recu_officiel_prefixe` sans toucher aux autres), puis `php artisan migrate --force`.
+- Relancer `php artisan db:seed --force` après la mise à jour (crée le réglage `recu_officiel_prefixe`, valeur « UNIKI- », seulement s'il est absent ; ne modifie aucun réglage existant), puis `php artisan migrate --force`.
 - Le dossier `storage/app/private` (reçus déposés) doit être inclus dans les sauvegardes et ne jamais être sous `public/`.
 
 ## Règles
@@ -67,5 +67,26 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 - **Aucune tâche planifiée ni file d'attente :** le code n'utilise ni tâche planifiée (cron) ni travail en arrière-plan (queue worker). Il n'y a donc rien à configurer côté LWS à ce sujet. Les réglages `QUEUE_CONNECTION=database` et `SESSION_DRIVER=database` de `.env.example` ne demandent que les tables créées par `php artisan migrate`.
 - **Fichiers privés :** les reçus déposés et les fichiers d'import sont sur le disque privé (`storage/app`), jamais dans `public/`. Ce dossier doit être accessible en écriture par PHP et ne doit pas être servi par le serveur web.
 - **Premiers comptes :** après `make:filament-user`, attribuer le rôle `super_admin` à ce compte. Les comptes des étudiants se créent ensuite un par un depuis leur fiche (ou avec `php artisan etudiants:compte MATRICULE`), jamais en masse.
-- **Avant l'ouverture aux utilisateurs :** renseigner dans Réglages les formats de matricule (étudiants, personnel) et le préfixe des reçus officiels, créer les statuts du personnel, puis saisir facultés, départements, auditoires, années, frais et taux de change.
+- **Avant l'ouverture aux utilisateurs :** vérifier dans Réglages le préfixe des reçus officiels (« UNIKI- » par défaut) ; les matricules (étudiants, personnel) sont saisis à la main : ne renseigner aucun format de matricule (réglage facultatif, laissé vide), créer les statuts du personnel, puis saisir facultés, départements, auditoires, années, frais et taux de change.
 
+
+## Courrier (mot de passe oublié des étudiants)
+
+Le lien de « mot de passe oublié » est envoyé par e-mail (envoi immédiat, sans file d'attente). Dans le `.env` **du serveur** (jamais dans le dépôt), renseigner la boîte d'envoi créée dans le panneau LWS (e-mail de l'Université) :
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=<serveur SMTP indiqué par LWS>
+MAIL_PORT=<port, par exemple 465 (SSL) ou 587 (TLS)>
+MAIL_SCHEME=smtps            # smtps pour le port 465 ; vide (null) pour 587 avec STARTTLS
+MAIL_USERNAME=<adresse e-mail complète de la boîte>
+MAIL_PASSWORD=<mot de passe de la boîte>
+MAIL_FROM_ADDRESS=<la même adresse>
+MAIL_FROM_NAME="Uniki Hub"
+```
+
+- Les valeurs exactes (serveur, port, chiffrement) sont celles que donne LWS pour la boîte : à vérifier dans leur documentation ; rien de secret n'est écrit ici ni dans `.env.example`.
+- Après modification du `.env` : `php artisan config:clear` (ou `config:cache` si la configuration est mise en cache).
+- **Essai** : demander un lien pour un matricule fictif dont la fiche porte une adresse e-mail à vous, vérifier la réception (et les courriers indésirables). En cas d'échec, l'erreur est écrite dans `storage/logs/laravel.log` (sans le jeton) ; l'étudiant voit toujours le même message.
+- `MAIL_MAILER=log` (valeur de développement) écrit les e-mails, **liens compris**, dans les journaux : à ne pas laisser en production.
+- Une adresse d'expédition rattachée au domaine de l'Université (SPF/DKIM chez LWS) limite le classement en indésirables.

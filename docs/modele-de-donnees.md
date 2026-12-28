@@ -60,4 +60,8 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 
 ## Règles à confirmer
 
-Voir `docs/decisions-metier.md` : matricules saisis à la main (aucun format imposé), frais connexes par faculté et département, statuts du personnel à définir par Chadrack.
+Voir `docs/decisions-metier.md` pour toutes les décisions de Chadrack.
+
+- Matricules du personnel : préfixe par catégorie (décidé) ; matricules étudiants et personnel saisis à la main (décision de Chadrack), générateurs facultatifs via les réglages.
+- Frais : par auditoire (décidé). Frais connexes : par faculté et département, auditoire facultatif conservé.
+- Statuts du personnel : à définir par Chadrack.

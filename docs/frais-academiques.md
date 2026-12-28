@@ -6,12 +6,12 @@
 
 | Rôle | Accès |
 | --- | --- |
-| `super_admin` | tout |
+| `super_admin`, `service_numerique` | tout (les deux rôles ont exactement les mêmes droits ; décision de Chadrack) |
 | `controle_recus` | écrans Finances (import, paiements, reçus, écarts) ; **rien d'autre** : ni paramétrage, ni fiches étudiants, ni personnel |
 | `scolarite` | lecture de la situation financière et des paiements sur la fiche étudiant ; pas d'import, pas de validation, pas d'écrans Finances |
 | `comite` | aucun écran Finances ; le tableau de bord du recouvrement (agrégé, voir `docs/tableau-de-bord.md`) |
 | `chef_de_service` | rien de plus que M2 |
-| `etudiant`, `personnel`, `service_numerique` | pas d'accès au panneau d'administration |
+| `etudiant`, `personnel` | pas d'accès au panneau d'administration |
 
 Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obligatoire), un reçu se **valide** ou se **rejette** (motif obligatoire) et ne peut plus être modifié ensuite. Toute modification est journalisée. Les fichiers de reçus sont sur le disque privé (`storage/app/private/recus`), jamais dans `public/` ; ils ne sont servis (`/recus/{id}/fichier`) qu'au service de contrôle, au super administrateur et à l'étudiant propriétaire (M4, voir `docs/espace-etudiant.md`).
 

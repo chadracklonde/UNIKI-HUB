@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Pour le Service Numérique (accès SSH) : crée ou réinitialise le compte d'UN étudiant, par son matricule.
+ * Pour le Service Numérique (accès SSH, sans connexion au panneau) : crée ou réinitialise le compte d'UN étudiant, par son matricule.
  * Le mot de passe temporaire n'est affiché qu'ici, une seule fois.
  */
 #[Signature('etudiants:compte {matricule : Matricule exact de l\'étudiant}')]

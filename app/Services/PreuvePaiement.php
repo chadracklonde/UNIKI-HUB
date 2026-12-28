@@ -25,7 +25,7 @@ class PreuvePaiement
     /** Joint la preuve : crée le reçu validé lié au paiement. @throws DomainException si le fichier ou l'utilisateur est refusé */
     public function joindre(Paiement $paiement, UploadedFile $fichier, User $par): Recu
     {
-        if (! $par->actif || ! $par->hasAnyRole(['super_admin', 'controle_recus'])) {
+        if (! $par->actif || ! $par->aUnRoleOuAdmin('controle_recus')) {
             throw new DomainException('Action réservée au service de contrôle des reçus.');
         }
         if (! $paiement->etudiant_id) {
