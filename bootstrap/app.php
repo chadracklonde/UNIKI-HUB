@@ -12,7 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Un visiteur non connecté qui ouvre l'espace étudiant (ou le fichier d'un reçu) va à la connexion étudiante ;
+        // le reste du site passe par la connexion de l'administration.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('etudiant', 'etudiant/*', 'recus/*')
+            ? route('etudiant.connexion')
+            : '/admin/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

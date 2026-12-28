@@ -26,5 +26,8 @@ class DatabaseSeeder extends Seeder
         // Formats de matricule : à définir par le super administrateur (vides tant que non décidés).
         Parametre::firstOrCreate(['cle' => 'matricule_etudiant_format'], ['description' => "Format des matricules des étudiants (à définir)"]);
         Parametre::firstOrCreate(['cle' => 'matricule_personnel_format'], ['description' => "Format des matricules du personnel (le préfixe vient de la catégorie)"]);
+
+        // Préfixe du numéro des reçus officiels PDF de l'espace étudiant (vide tant que non décidé).
+        Parametre::firstOrCreate(['cle' => 'recu_officiel_prefixe'], ['description' => "Préfixe du numéro des reçus officiels PDF (ex. « UK-R- » ; le numéro suit l'identifiant du paiement)"]);
     }
 }

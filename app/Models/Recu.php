@@ -22,11 +22,16 @@ class Recu extends Model
 
     protected $table = 'recus';
     protected $attributes = ['statut' => 'en_attente'];
-    protected $fillable = ['paiement_id', 'etudiant_id', 'reference', 'fichier', 'statut', 'motif_rejet', 'valide_par', 'valide_le'];
-    protected $casts = ['valide_le' => 'datetime'];
+    protected $fillable = [
+        'paiement_id', 'etudiant_id', 'reference', 'montant_declare', 'devise_declaree', 'date_recu', 'tranche_id', 'frais_connexe_id',
+        'fichier', 'empreinte', 'statut', 'motif_rejet', 'valide_par', 'valide_le',
+    ];
+    protected $casts = ['valide_le' => 'datetime', 'date_recu' => 'date', 'montant_declare' => 'decimal:2'];
 
     public function paiement(): BelongsTo { return $this->belongsTo(Paiement::class); }
     public function etudiant(): BelongsTo { return $this->belongsTo(Etudiant::class)->withTrashed(); }
+    public function tranche(): BelongsTo { return $this->belongsTo(Tranche::class); }
+    public function fraisConnexe(): BelongsTo { return $this->belongsTo(FraisConnexe::class); }
     public function validePar(): BelongsTo { return $this->belongsTo(User::class, 'valide_par'); }
 
     /** Reçu (non rejeté) auquel aucun paiement n'est rattaché : écart « reçu sans paiement ». */

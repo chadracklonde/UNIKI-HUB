@@ -178,11 +178,13 @@ class M3AccesTest extends TestCase
         $this->etudiant->update(['user_id' => $proprietaire->id]);
         $this->actingAs($proprietaire)->get(route('recus.fichier', $recu))->assertOk(); // son propre reçu (M4)
 
-        foreach (['scolarite', 'comite', 'chef_de_service', 'etudiant', 'personnel'] as $role) {
+        foreach (['scolarite', 'comite', 'chef_de_service', 'personnel'] as $role) {
             $this->actingAs($this->utilisateur($role))->get(route('recus.fichier', $recu))->assertForbidden();
         }
+        // M4 : pour un étudiant (autre que le propriétaire) et un visiteur, rien ne révèle que le reçu existe.
+        $this->actingAs($this->utilisateur('etudiant'))->get(route('recus.fichier', $recu))->assertNotFound();
         auth()->logout();
-        $this->get(route('recus.fichier', $recu))->assertForbidden();
+        $this->get(route('recus.fichier', $recu))->assertRedirect(route('etudiant.connexion'));
     }
 
     public function test_fichier_introuvable_ou_compte_inactif(): void

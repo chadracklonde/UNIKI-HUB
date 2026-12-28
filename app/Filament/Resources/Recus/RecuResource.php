@@ -18,7 +18,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Validation des reçus par le service de contrôle. Le dépôt par l'étudiant viendra avec M4. */
+/** Validation des reçus par le service de contrôle. Le dépôt est fait par l'étudiant (M4) : ce qu'il déclare s'affiche ici. */
 class RecuResource extends ResourceFinances
 {
     protected static ?string $model = Recu::class;
@@ -43,6 +43,11 @@ class RecuResource extends ResourceFinances
                 TextColumn::make('etudiant.matricule')->label('Matricule')->searchable(),
                 TextColumn::make('etudiant.nom')->label('Nom'),
                 TextColumn::make('reference')->label('Référence du reçu')->searchable()->placeholder('—'),
+                TextColumn::make('montant_declare')->label('Montant déclaré')->placeholder('—')
+                    ->formatStateUsing(fn ($state, Recu $r) => number_format((float) $state, 2, ',', ' ').' '.$r->devise_declaree),
+                TextColumn::make('date_recu')->label('Date du reçu')->date('d/m/Y')->placeholder('—'),
+                TextColumn::make('frais_declare')->label('Frais indiqué')->placeholder('—')
+                    ->state(fn (Recu $r) => $r->tranche ? "{$r->tranche->frais->libelle} – tranche {$r->tranche->numero}" : $r->fraisConnexe?->libelle)->wrap(),
                 TextColumn::make('paiement.reference_banque')->label('Paiement lié')->placeholder('Aucun paiement'),
                 TextColumn::make('statut')->label('Statut')->badge()
                     ->formatStateUsing(fn ($s) => Recu::STATUTS[$s] ?? $s)
@@ -87,7 +92,7 @@ class RecuResource extends ResourceFinances
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['etudiant', 'paiement', 'validePar']);
+        return parent::getEloquentQuery()->with(['etudiant', 'paiement', 'validePar', 'tranche.frais', 'fraisConnexe']);
     }
 
     public static function getPages(): array

@@ -13,7 +13,7 @@
 | `chef_de_service` | rien de plus que M2 |
 | `etudiant`, `personnel`, `service_numerique` | pas d'accès au panneau d'administration |
 
-Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obligatoire), un reçu se **valide** ou se **rejette** (motif obligatoire) et ne peut plus être modifié ensuite. Toute modification est journalisée. Les fichiers de reçus sont sur le disque privé (`storage/app/private/recus`), jamais dans `public/` ; ils ne sont servis (`/recus/{id}/fichier`) qu'au service de contrôle, au super administrateur et, plus tard (M4), à l'étudiant propriétaire.
+Aucun paiement ni reçu n'est supprimé : un paiement s'**annule** (motif obligatoire), un reçu se **valide** ou se **rejette** (motif obligatoire) et ne peut plus être modifié ensuite. Toute modification est journalisée. Les fichiers de reçus sont sur le disque privé (`storage/app/private/recus`), jamais dans `public/` ; ils ne sont servis (`/recus/{id}/fichier`) qu'au service de contrôle, au super administrateur et à l'étudiant propriétaire (M4, voir `docs/espace-etudiant.md`).
 
 ## Calcul du reste à payer (`App\Services\SituationFinanciere`)
 
@@ -42,5 +42,4 @@ Un paiement en écart reste **exclu du reste à payer** tant qu'il n'est pas rap
 
 ## Pas encore construit
 
-- Dépôt des reçus par l'étudiant et sa propre situation financière (M4) : le modèle `Recu`, le stockage privé, `SituationFinanciere::pourEtudiant()` et le contrôle d'accès au fichier sont prêts.
 - Mappage de colonnes configurable pour le vrai fichier de la banque.
