@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Nécessaire sur LWS : le dossier du sous-domaine est un lien vers public/
+    RewriteBase /
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

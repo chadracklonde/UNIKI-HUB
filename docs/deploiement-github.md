@@ -6,7 +6,7 @@ Le workflow `.github/workflows/deploy-lws.yml` envoie sur LWS une version de `ma
 
 ## 1. Préparer LWS (une seule fois)
 
-1. Créer le sous-domaine `hub.univ-kindu.ac.cd` dans le panneau LWS, avec un certificat HTTPS actif. Sa racine doit être le dossier `public` de l'application (ex. `uniki-hub/public`). Si LWS ne le permet pas, voir `docs/deploiement-lws.md`.
+1. Créer le sous-domaine `hub.univ-kindu.ac.cd` dans le panneau LWS, avec un certificat HTTPS actif. Sur LWS, la racine d'un sous-domaine est **fixée** (`htdocs/hub.univ-kindu.ac.cd`) et ne se change pas : on y met un **lien symbolique relatif** vers le dossier `public` de l'application, qui reste hors du web, dans `/home/uniki-hub` (`cd ~/htdocs && mv hub.univ-kindu.ac.cd hub.univ-kindu.ac.cd.attente && ln -s ../home/uniki-hub/public hub.univ-kindu.ac.cd`). Le lien se crée une seule fois ; les déploiements ne le touchent pas. Le `.htaccess` de `public` contient `RewriteBase /`, nécessaire avec ce lien (sans lui, le serveur répond « 500 » : boucle de redirections).
 2. Choisir PHP 8.3 ou plus pour ce sous-domaine (extensions : `mbstring`, `intl`, `gd`, `zip`, `pdo_mysql`, `xml`, `fileinfo`, `openssl`). Réglages `upload_max_filesize` et `post_max_size` à 6 Mo au moins.
 3. Créer la base MySQL et noter nom, utilisateur et mot de passe **hors du dépôt**.
 4. **Première installation à la main** (le `.env` n'est jamais envoyé par GitHub) : créer le dossier, y mettre une première version du code, puis sur le serveur : `cp .env.example .env`, `php artisan key:generate`, renseigner le `.env` (voir plus bas), `php artisan migrate --force`, `php artisan db:seed --force`, `php artisan make:filament-user` (puis rôle `super_admin`), `php artisan storage:link`. Détails dans `docs/deploiement-lws.md`.
@@ -32,15 +32,15 @@ Dépôt → Settings → Secrets and variables → Actions → New repository se
 
 | Secret | Contenu |
 |---|---|
-| `LWS_SSH_HOTE` | serveur SSH indiqué par LWS |
+| `LWS_SSH_HOTE` | `univ-kindu.ac.cd` (serveur SSH indiqué par LWS) |
 | `LWS_SSH_UTILISATEUR` | identifiant SSH du compte |
-| `LWS_SSH_PORT` | port, seulement s'il n'est pas 22 |
+| `LWS_SSH_PORT` | `22` |
 | `LWS_SSH_CLE_PRIVEE` | clé privée **dédiée à ce déploiement** (voir plus bas) |
 | `LWS_SSH_HOTES_CONNUS` | empreinte du serveur (résultat de `ssh-keyscan -p PORT HOTE`) |
-| `LWS_CHEMIN` | dossier de l'application sur le serveur, ex. `/home/compte/uniki-hub` |
-| `LWS_PHP` | commande PHP à utiliser si ce n'est pas `php` (ex. `/usr/local/bin/php8.3`) |
+| `LWS_CHEMIN` | `/home/uniki-hub` (chemin **vu depuis la connexion SSH** : le compte est cloisonné ; `~` y vaut la racine du compte, en lecture seule, et seuls `home`, `htdocs` et `tmp` sont modifiables) |
+| `LWS_PHP` | inutile : `php` suffit (PHP 8.5 en ligne de commande sur ce compte) |
 
-Créer la clé sur un ordinateur de confiance : `ssh-keygen -t ed25519 -f lws_deploiement -C "deploiement-github"`. Ajouter la partie **publique** (`.pub`) dans le panneau LWS (clés SSH autorisées), coller la partie **privée** dans le secret, puis supprimer le fichier local. Ne jamais réutiliser la clé personnelle de quelqu'un.
+Créer la clé sur un ordinateur de confiance : `ssh-keygen -t ed25519 -f lws_deploiement -C "deploiement-github"`. Ajouter la partie **publique** (`.pub`) dans le panneau LWS (page « Accès SSH » → « Ajouter une clé SSH »), **sans phrase secrète** pour cette clé de déploiement, coller la partie **privée** dans le secret, puis supprimer le fichier local. Ne jamais réutiliser la clé personnelle de quelqu'un.
 
 ### Méthode FTP (si LWS n'offre pas le SSH)
 
@@ -75,5 +75,6 @@ Le workflow vérifie que les tests du commit sont verts, installe les dépendanc
 ## Limites connues
 
 - Le workflow n'a pas encore été exécuté contre le vrai serveur LWS : le premier envoi est un essai, à faire avec Chadrack présent.
+- L'envoi utilise `rsync` : à vérifier une fois sur le serveur (`command -v rsync`). S'il est absent, le workflow s'arrête avec un message clair ; il faudra alors passer à `tar` sur SSH.
 - Les dépendances sont installées avec PHP 8.3 sur GitHub ; si LWS utilise une autre version, vérifier un premier démarrage.
 - Pas de retour arrière automatique.

@@ -90,6 +90,8 @@ jobs:
         run: |
           set -euo pipefail
           PORT="${PORT:-22}"
+          ssh -i ~/.ssh/lws -p "$PORT" -o StrictHostKeyChecking=yes "$UTILISATEUR@$HOTE" 'command -v rsync >/dev/null' \
+            || { echo "::error::rsync est absent du serveur : passer à un envoi par tar (voir docs/deploiement-github.md)."; exit 1; }
           rsync -az --delete \
             -e "ssh -i ~/.ssh/lws -p $PORT -o StrictHostKeyChecking=yes" \
             --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='.env.*' \
