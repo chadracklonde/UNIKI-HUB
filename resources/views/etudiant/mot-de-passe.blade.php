@@ -9,13 +9,13 @@
     @csrf
     <div class="champ">
         <label for="mot_de_passe_actuel">{{ $obligatoire ? 'Mot de passe temporaire' : 'Mot de passe actuel' }}</label>
-        <input type="password" id="mot_de_passe_actuel" name="mot_de_passe_actuel" autocomplete="current-password" required>
-        @error('mot_de_passe_actuel')<div class="msg">{{ $message }}</div>@enderror
+        <input type="password" id="mot_de_passe_actuel" name="mot_de_passe_actuel" autocomplete="current-password" required @error('mot_de_passe_actuel') aria-invalid="true" aria-describedby="e-actuel" @enderror>
+        @error('mot_de_passe_actuel')<div class="msg" id="e-actuel">{{ $message }}</div>@enderror
     </div>
     <div class="champ">
         <label for="nouveau_mot_de_passe">Nouveau mot de passe <span class="aide">10 caractères au moins, avec des lettres et des chiffres.</span></label>
-        <input type="password" id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" autocomplete="new-password" required>
-        @error('nouveau_mot_de_passe')<div class="msg">{{ $message }}</div>@enderror
+        <input type="password" id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" autocomplete="new-password" required @error('nouveau_mot_de_passe') aria-invalid="true" aria-describedby="e-nouveau" @enderror>
+        @error('nouveau_mot_de_passe')<div class="msg" id="e-nouveau">{{ $message }}</div>@enderror
     </div>
     <div class="champ">
         <label for="nouveau_mot_de_passe_confirmation">Confirmer le nouveau mot de passe</label>
