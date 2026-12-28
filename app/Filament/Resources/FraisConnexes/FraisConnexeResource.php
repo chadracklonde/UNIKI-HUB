@@ -19,6 +19,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use App\Models\Departement;
 
 
 class FraisConnexeResource extends ResourceSuperAdmin
@@ -41,7 +44,28 @@ class FraisConnexeResource extends ResourceSuperAdmin
     {
         return $schema->components([
                 Select::make('annee_academique_id')->label('Année académique')->relationship('anneeAcademique', 'libelle', fn ($query) => $query->where('cloturee', false))->required(),
-                Select::make('faculte_id')->label('Faculté (vide = toutes)')->relationship('faculte', 'nom')->searchable()->preload(),
+                Select::make('faculte_id')->label('Faculté (vide = toutes)')->relationship('faculte', 'nom')->searchable()->preload()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, Get $get) {
+                        // Le département choisi doit appartenir à la faculté : sinon on le vide.
+                        if ($get('departement_id') && Departement::whereKey($get('departement_id'))->value('faculte_id') !== (int) $get('faculte_id')) {
+                            $set('departement_id', null);
+                        }
+                    }),
+                Select::make('departement_id')->label('Département (vide = tous)')
+                    ->options(fn (Get $get) => Departement::where('actif', true)
+                        ->when($get('faculte_id'), fn ($q, $f) => $q->where('faculte_id', $f))
+                        ->orderBy('nom')->get()
+                        ->mapWithKeys(fn (Departement $d) => [$d->id => $get('faculte_id') ? $d->nom : "{$d->faculte->sigle} – {$d->nom}"])->all())
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, $state) {
+                        // Choisir un département rattache aussi la faculté (un département n'a qu'une faculté).
+                        if ($state) {
+                            $set('faculte_id', Departement::whereKey($state)->value('faculte_id'));
+                        }
+                    })
+                    ->helperText('Le frais ne concerne que les étudiants des auditoires de ce département.'),
                 Select::make('auditoire_id')->label('Auditoire (vide = tous)')->relationship('auditoire', 'intitule')->searchable()->preload(),
                 TextInput::make('libelle')->label('Libellé')->required(),
                 TextInput::make('montant')->label('Montant')->numeric()->required()->minValue(0),
@@ -55,7 +79,8 @@ class FraisConnexeResource extends ResourceSuperAdmin
             ->columns([
                 TextColumn::make('anneeAcademique.libelle')->label('Année')->sortable(),
                 TextColumn::make('libelle')->label('Libellé')->searchable(),
-                TextColumn::make('faculte.sigle')->label('Faculté'),
+                TextColumn::make('faculte.sigle')->label('Faculté')->placeholder('Toutes'),
+                TextColumn::make('departement.nom')->label('Département')->placeholder('Tous'),
                 TextColumn::make('auditoire.intitule')->label('Auditoire'),
                 TextColumn::make('montant')->label('Montant')->numeric(2),
                 TextColumn::make('devise')->label('Devise'),
