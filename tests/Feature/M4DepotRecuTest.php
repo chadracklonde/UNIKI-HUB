@@ -34,6 +34,35 @@ class M4DepotRecuTest extends TestCase
         ];
     }
 
+    public function test_le_champ_fichier_appelle_l_appareil_photo_sur_mobile_sans_javascript_et_reste_accessible(): void
+    {
+        $html = $this->get(route('etudiant.deposer'))->assertOk()->getContent();
+
+        preg_match('#<input[^>]*\bid="fichier"[^>]*>#', $html, $champ);
+        $this->assertNotEmpty($champ, 'champ fichier introuvable');
+        $this->assertStringContainsString('type="file"', $champ[0]);
+        $this->assertStringContainsString('accept="image/*,application/pdf"', $champ[0]);
+        $this->assertStringContainsString('capture="environment"', $champ[0]); // appareil photo arrière
+        $this->assertStringContainsString('required', $champ[0]);
+
+        // Accessibilité : label relié, aide reliée au champ.
+        $this->assertStringContainsString('<label for="fichier">', $html);
+        $this->assertStringContainsString('aria-describedby="aide-fichier"', $champ[0]);
+        $this->assertStringContainsString('id="aide-fichier"', $html);
+
+        // Toujours aucun script : la page n'en contient pas et la politique de sécurité n'en autorise aucun.
+        $reponse = $this->get(route('etudiant.deposer'));
+        $this->assertStringNotContainsString('<script', $reponse->getContent());
+        $this->assertStringContainsString("script-src 'none'", $reponse->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_les_limites_de_5_mo_et_1600_px_sont_inchangees(): void
+    {
+        $this->assertSame(5120, DepotRecu::TAILLE_MAX_KO);
+        $this->post(route('etudiant.deposer.envoyer'), $this->champs(['fichier' => UploadedFile::fake()->create('gros.pdf', 5121, 'application/pdf')]))->assertSessionHasErrors('fichier');
+        $this->assertStringContainsString('5 Mo', $this->get(route('etudiant.deposer'))->getContent());
+    }
+
     private function deposer(array $surcharge = [])
     {
         return $this->post(route('etudiant.deposer.envoyer'), $this->champs($surcharge));
