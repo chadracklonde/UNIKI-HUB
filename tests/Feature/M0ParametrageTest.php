@@ -74,7 +74,7 @@ class M0ParametrageTest extends TestCase
     public function test_toutes_les_pages_de_parametrage_s_affichent(): void
     {
         $this->actingAs($this->utilisateur('super_admin'));
-        foreach (['facultes', 'departements', 'auditoires', 'annees-academiques', 'services', 'categories-personnel', 'devises', 'taux-changes', 'frais', 'frais-connexes', 'parametres', 'users'] as $page) {
+        foreach (['facultes', 'departements', 'auditoires', 'annees-academiques', 'services', 'categories-personnel', 'statuts-personnel', 'devises', 'taux-changes', 'frais', 'frais-connexes', 'parametres', 'users'] as $page) {
             $this->get("/admin/{$page}")->assertOk();
             if ($page !== 'parametres') {
                 $this->get("/admin/{$page}/create")->assertOk();
