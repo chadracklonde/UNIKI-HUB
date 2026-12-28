@@ -1,5 +1,7 @@
 # Déploiement sur l'hébergement LWS
 
+> Envoi automatique depuis GitHub vers `hub.univ-kindu.ac.cd` : voir `docs/deploiement-github.md`.
+
 Le code vit sur GitHub (branche `main`). On envoie sur LWS une version validée par Chadrack, jamais du code en cours de développement. Aucune donnée réelle ni clé ne passe par GitHub : le fichier `.env` est créé directement sur le serveur.
 
 ## À vérifier sur LWS avant le premier envoi
