@@ -46,7 +46,7 @@ class SituationFinanciere
     }
 
     /**
-     * Situation de toutes les inscriptions d'une année (étudiants archivés exclus), en lot : mêmes règles que
+     * Situation de toutes les inscriptions d'une année (étudiants archivés compris : leurs paiements comptent), en lot : mêmes règles que
      * pourInscription (c'est le même calcul), mais les frais sont lus une fois par auditoire, les paiements en une
      * requête et les taux une fois par (devise, date).
      *
@@ -58,7 +58,6 @@ class SituationFinanciere
         $this->memoEcheances = [];
         try {
             $inscriptions = Inscription::where('annee_academique_id', $annee->id)
-                ->whereHas('etudiant')
                 ->with(['anneeAcademique', 'auditoire'])->orderBy('id')->get();
             $paiements = Paiement::comptabilises()->where('annee_academique_id', $annee->id)
                 ->orderBy('date_paiement')->orderBy('id')->get()->groupBy('etudiant_id');
