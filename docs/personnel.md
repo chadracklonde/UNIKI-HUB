@@ -23,7 +23,7 @@ Les **statuts** n'ont aucune valeur par défaut : le super administrateur les cr
 
 Le préfixe vient de la catégorie (`prefixe_matricule`). Le reste est défini par le réglage `matricule_personnel_format` (écran Réglages), vide tant que le format n'est pas décidé : le matricule se saisit alors à la main.
 
-Éléments reconnus : `{PREFIXE}` (préfixe de la catégorie), `{ANNEE}` (année de la date d'entrée, sinon année en cours), `{SEQ:n}` (compteur sur n chiffres, qui repart de 1 pour chaque début identique). Le format doit contenir `{SEQ:n}`, sinon il est ignoré. Exemples : `{PREFIXE}-{SEQ:4}` → `ENS-0001` ; `UK/{ANNEE}/{PREFIXE}/{SEQ:3}` → `UK/2026/ENS/001`. À la création, laisser le matricule vide pour le générer. Le format officiel reste à décider par Chadrack.
+Éléments reconnus : `{PREFIXE}` (préfixe de la catégorie), `{ANNEE}` (année de la date d'entrée, sinon année en cours), `{SEQ:n}` (compteur sur n chiffres, qui repart de 1 pour chaque début identique). Le format doit contenir `{SEQ:n}`, sinon il est ignoré. Exemples : `{PREFIXE}-{SEQ:4}` → `ENS-0001` ; `UK/{ANNEE}/{PREFIXE}/{SEQ:3}` → `UK/2026/ENS/001`. À la création, laisser le matricule vide pour le générer. **Décision de Chadrack : les matricules sont saisis à la main, aucun format n'est imposé.** Le réglage reste vide (saisie obligatoire) ; le générateur est facultatif et ne sert que si le super administrateur renseigne un format.
 
 ## Export Excel
 

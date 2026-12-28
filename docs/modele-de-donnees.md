@@ -60,5 +60,5 @@ Tout ce qui précède (facultés, auditoires, frais, tranches, frais connexes, a
 
 ## Règles à confirmer
 
-- Matricules du personnel : préfixe par catégorie (décidé) ; format complet et matricules des étudiants à préciser.
+- Matricules du personnel : préfixe par catégorie (décidé) ; matricules étudiants et personnel saisis à la main (décision de Chadrack), générateurs facultatifs via les réglages.
 - Un frais s'applique-t-il par faculté, par auditoire ou par étudiant ?
