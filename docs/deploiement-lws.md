@@ -60,3 +60,12 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 - Ne jamais publier `.env`, clés, exports ou reçus réels.
 - Tester d'abord sur MySQL (les tests automatiques GitHub le font) avant chaque envoi.
 - Garder une copie de la base avant chaque migration en production.
+
+## Précisions pour l'envoi sur LWS
+
+- **Polices :** le dossier `public/fonts/plus-jakarta-sans/` (environ 86 Ko) fait partie du dépôt. Avec `git clone` il arrive tout seul ; avec un envoi FTP, il doit être envoyé avec le reste de `public/`, sinon le panneau retombe sur la police du système.
+- **Aucune tâche planifiée ni file d'attente :** le code n'utilise ni tâche planifiée (cron) ni travail en arrière-plan (queue worker). Il n'y a donc rien à configurer côté LWS à ce sujet. Les réglages `QUEUE_CONNECTION=database` et `SESSION_DRIVER=database` de `.env.example` ne demandent que les tables créées par `php artisan migrate`.
+- **Fichiers privés :** les reçus déposés et les fichiers d'import sont sur le disque privé (`storage/app`), jamais dans `public/`. Ce dossier doit être accessible en écriture par PHP et ne doit pas être servi par le serveur web.
+- **Premiers comptes :** après `make:filament-user`, attribuer le rôle `super_admin` à ce compte. Les comptes des étudiants se créent ensuite un par un depuis leur fiche (ou avec `php artisan etudiants:compte MATRICULE`), jamais en masse.
+- **Avant l'ouverture aux utilisateurs :** renseigner dans Réglages les formats de matricule (étudiants, personnel) et le préfixe des reçus officiels, créer les statuts du personnel, puis saisir facultés, départements, auditoires, années, frais et taux de change.
+
