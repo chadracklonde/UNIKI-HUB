@@ -36,6 +36,6 @@
     @if (session('erreur'))<p class="erreur" role="alert">{{ session('erreur') }}</p>@endif
     @yield('contenu')
 </main>
-<p class="pied">Uniki Hub – Université de Kindu · Un problème ? Contactez la scolarité.</p>
+<footer class="pied">Uniki Hub – Université de Kindu · Un problème ? Contactez la scolarité.</footer>
 </body>
 </html>

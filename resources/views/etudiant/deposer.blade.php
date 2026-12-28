@@ -7,7 +7,7 @@
 @if ($errors->any())
     <div class="erreur" role="alert">
         <p><strong>Le reçu n'a pas été déposé :</strong></p>
-        @foreach ($errors->all() as $message)<p>{{ $message }}</p>@endforeach
+        @foreach ($errors->messages() as $champ => $messages)@foreach ($messages as $message)<p><a href="#{{ $champ }}">{{ $message }}</a></p>@endforeach @endforeach
     </div>
 @endif
 
@@ -15,31 +15,31 @@
     @csrf
     <div class="champ">
         <label for="fichier">Photo ou PDF du reçu <span class="aide">JPEG, PNG, WebP ou PDF, {{ $tailleMaxMo }} Mo au plus.</span></label>
-        <input type="file" id="fichier" name="fichier" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+        <input type="file" id="fichier" name="fichier" accept="image/jpeg,image/png,image/webp,application/pdf" required @error('fichier') aria-invalid="true" @enderror>
     </div>
     <div class="champ">
         <label for="reference">Référence inscrite sur le reçu</label>
-        <input type="text" id="reference" name="reference" value="{{ old('reference') }}" maxlength="80" autocomplete="off" required>
+        <input type="text" id="reference" name="reference" value="{{ old('reference') }}" maxlength="80" autocomplete="off" required @error('reference') aria-invalid="true" @enderror>
     </div>
     <div class="deux">
         <div class="champ">
             <label for="montant">Montant du reçu</label>
-            <input type="text" inputmode="decimal" id="montant" name="montant" value="{{ old('montant') }}" autocomplete="off" required>
+            <input type="text" inputmode="decimal" id="montant" name="montant" value="{{ old('montant') }}" autocomplete="off" required @error('montant') aria-invalid="true" @enderror>
         </div>
         <div class="champ">
             <label for="devise">Devise</label>
-            <select id="devise" name="devise" required>
+            <select id="devise" name="devise" required @error('devise') aria-invalid="true" @enderror>
                 @foreach ($devises as $code)<option value="{{ $code }}" @selected(old('devise') === $code)>{{ $code }}</option>@endforeach
             </select>
         </div>
     </div>
     <div class="champ">
         <label for="date_recu">Date du reçu</label>
-        <input type="date" id="date_recu" name="date_recu" value="{{ old('date_recu') }}" max="{{ now()->toDateString() }}" required>
+        <input type="date" id="date_recu" name="date_recu" value="{{ old('date_recu') }}" max="{{ now()->toDateString() }}" required @error('date_recu') aria-invalid="true" @enderror>
     </div>
     <div class="champ">
         <label for="frais">Frais concerné <span class="aide">Facultatif : si vous ne savez pas, laissez « Je ne sais pas ».</span></label>
-        <select id="frais" name="frais">
+        <select id="frais" name="frais" @error('frais') aria-invalid="true" @enderror>
             <option value="">Je ne sais pas / plusieurs frais</option>
             @foreach ($optionsFrais as $valeur => $libelle)<option value="{{ $valeur }}" @selected(old('frais') === $valeur)>{{ $libelle }}</option>@endforeach
         </select>

@@ -56,6 +56,21 @@ Pour tout paiement **rapproché et non annulé** : PDF (DomPDF, format A5) aux c
 
 Tous les montants viennent de `App\Services\SituationFinanciere` (aucun recalcul dans l'espace étudiant). Les alertes du service sont traduites : un frais en devise non convertible → « le total attendu peut être incomplet » ; un paiement exclu faute de taux → « n'est pas encore compté dans le total payé ». Les paiements **en écart ou annulés** ne sont pas montrés (motifs internes) ; ils n'entrent pas non plus dans le calcul.
 
+## Accessibilité : ce qui est vérifié, ce qui ne l'est pas
+
+**Vérifié automatiquement à chaque `php artisan test`** (`tests/Feature/M4AccessibiliteTest.php`) : langue de la page (`lang="fr"`), un titre `<title>` propre à chaque page (aucun doublon), un seul `h1` et un seul `main` par page, lien d'évitement « Aller au contenu », pied de page déclaré comme repère (`footer`), menu nommé avec la page courante marquée (`aria-current`), chaque champ de formulaire relié à son `label` (id unique), champs en erreur marqués `aria-invalid` et reliés à leur message (`aria-describedby`), résumé d'erreurs du dépôt de reçu (`role="alert"`) avec un lien vers chaque champ fautif.
+
+**Audité une fois avec axe-core 4.x** (règles WCAG 2.0/2.1/2.2 A et AA + bonnes pratiques ; Chromium via Playwright ; base SQLite fictive ; largeurs 390 px et 1280 px) sur la connexion, la fiche, la situation financière, les paiements et reçus, le dépôt de reçu et le changement de mot de passe, **y compris les états d'erreur** de ces formulaires : 18 pages/états sur 2 largeurs. Avant correction : 1 règle violée (`region` : le pied de page était hors de tout repère) sur chacune des 18 pages/états ; après : **0 violation**. Le contraste des couleurs (texte, badges, messages) est contrôlé par axe et ne signale rien. L'audit n'est pas rejoué automatiquement dans la CI : à refaire après un changement de présentation.
+
+**Non vérifié, à tester par une personne** : lecture au lecteur d'écran (NVDA, TalkBack, VoiceOver) ; un audit automatisé ne détecte qu'une partie des problèmes et ne dit rien de la clarté des libellés, de l'ordre de lecture réel ni de l'utilisabilité ; navigation complète au clavier seul et ordre de focus (l'ordre suit l'ordre du document, sans `tabindex` positif, mais il n'a pas été parcouru à la main) ; zoom à 200 % et texte agrandi sur un vrai téléphone ; mode contraste élevé ; formulaire de dépôt avec appareil photo ; pages d'erreur (403, 404, 419) et le reçu officiel PDF (non balisé pour l'accessibilité). Le panneau d'administration Filament n'a pas été audité.
+
+## Police et langue
+
+- **Espace étudiant** : police système uniquement (aucun fichier de police, rien à télécharger), choix conservé pour la légèreté.
+- **Panneau d'administration** : Plus Jakarta Sans est **hébergée dans l'application** (`public/fonts/plus-jakarta-sans/`, licence SIL OFL 1.1 jointe dans `OFL.txt`), chargée par le fournisseur local de Filament (`AdminPanelProvider`). Formats woff2 seulement, sous-ensembles latin et latin étendu, graisses 400, 500, 600 et 700 : 86 316 octets au total (48 496 pour le latin seul) ; le navigateur ne télécharge que les fichiers dont il a besoin et les met en cache. Si les fichiers ne se chargent pas, le texte reste lisible dans la police système (`font-display: swap`, repli `system-ui`). Les avatars par défaut sont aussi générés localement (initiales en SVG) : le service externe ui-avatars.com de Filament n'est plus appelé. **Au déploiement, `public/fonts/plus-jakarta-sans/` doit être envoyé avec le reste de `public/`.**
+- Les PDF (reçu officiel, tableau de bord) gardent DejaVu Sans, fournie avec DomPDF (DomPDF ne lit pas le woff2).
+- **Messages en français** : `lang/fr/` (validation, auth, mots de passe, pagination) avec les noms de champs lisibles (`attributes`). `tests/Feature/MessagesFrancaisTest.php` vérifie qu'aucune clé n'est oubliée et que les cas typiques (champ obligatoire, e-mail invalide, taille de fichier, doublon…) donnent un message français.
+
 ## Hors périmètre
 
 Paiement en ligne, notifications SMS ou e-mail, mot de passe oublié par e-mail, notes et horaires, application mobile native.

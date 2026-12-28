@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\TableauDeBordPage;
+use App\Support\AvatarLocal;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -32,7 +34,10 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/logo-universite-de-kindu-192x192.webp'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('images/logo-universite-de-kindu-192x192.webp'))
-            ->font('Plus Jakarta Sans')
+            // Police hébergée dans l'application (public/fonts/plus-jakarta-sans) : aucune requête vers un service externe.
+            // Si les fichiers ne se chargent pas, Filament retombe sur la police système (system-ui).
+            ->font('Plus Jakarta Sans', url: asset('fonts/plus-jakarta-sans/plus-jakarta-sans.css'), provider: LocalFontProvider::class)
+            ->defaultAvatarProvider(AvatarLocal::class)
             ->colors([
                 'primary' => [
                     50 => '#eef0ff', 100 => '#dfe3ff', 200 => '#c4caff', 300 => '#9ea6ff', 400 => '#7078f5',
