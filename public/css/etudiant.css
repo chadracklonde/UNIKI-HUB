@@ -10,7 +10,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .saut:focus { left: 0; }
 
 header.haut { background: var(--bleu); color: #fff; border-bottom: 4px solid var(--jaune); }
-.haut .marque { display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem; max-width: 60rem; margin: 0 auto; }
+.haut .barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .6rem 1rem; max-width: 60rem; margin: 0 auto; }
+.haut .marque { display: flex; align-items: center; gap: .75rem; }
+.haut .liens-haut { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .9rem; }
+.haut .liens-haut a { color: #fff; text-decoration: none; font-weight: 600; padding: .55rem 0; min-height: 44px; display: inline-flex; align-items: center; }
+.haut .liens-haut a:hover { text-decoration: underline; }
 .haut img { display: block; border-radius: 6px; background: #fff; }
 .haut .titre { font-weight: 700; line-height: 1.2; }
 .haut .titre small { display: block; font-weight: 400; opacity: .9; font-size: .8rem; }

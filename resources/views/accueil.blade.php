@@ -20,6 +20,7 @@
         <nav aria-label="Accès rapides">
             <a href="{{ route('etudiant.connexion') }}">Espace étudiant</a>
             <a class="admin" href="{{ url('/admin') }}">Administration</a>
+            <a class="site" href="{{ config('uniki.site_universite') }}" rel="noopener noreferrer">Site de l'Université</a>
         </nav>
     </div>
 </header>
@@ -106,7 +107,7 @@
 <footer class="pied">
     <div class="conteneur">
         <span>Uniki Hub – Université de Kindu · Service Numérique</span>
-        <span>Un problème de connexion ? Contactez la scolarité.</span>
+        <span><a href="{{ config('uniki.site_universite') }}" rel="noopener noreferrer">Retour au site de l'Université de Kindu</a> · Un problème de connexion ? Contactez la scolarité.</span>
     </div>
 </footer>
 </body>

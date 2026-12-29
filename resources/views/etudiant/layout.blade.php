@@ -12,9 +12,15 @@
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
 <header class="haut">
-    <div class="marque">
-        <img src="{{ asset('images/logo-universite-de-kindu.webp') }}" width="44" height="42" alt="Logo de l'Université de Kindu">
-        <div class="titre">Uniki Hub<small>Université de Kindu – Espace étudiant</small></div>
+    <div class="barre">
+        <div class="marque">
+            <img src="{{ asset('images/logo-universite-de-kindu.webp') }}" width="44" height="42" alt="Logo de l'Université de Kindu">
+            <div class="titre">Uniki Hub<small>Université de Kindu – Espace étudiant</small></div>
+        </div>
+        <nav class="liens-haut" aria-label="Retour à l'accueil et au site de l'Université">
+            <a href="{{ route('accueil') }}">Accueil de la plateforme</a>
+            <a href="{{ config('uniki.site_universite') }}" rel="noopener noreferrer">Site de l'Université</a>
+        </nav>
     </div>
 </header>
 @if (! empty($avecMenu))
