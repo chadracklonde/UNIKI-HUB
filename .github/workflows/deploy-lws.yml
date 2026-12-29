@@ -1,0 +1,157 @@
+name: Déploiement LWS
+
+# Envoi manuel d'une version validée de `main` vers hub.univ-kindu.ac.cd.
+# Aucun identifiant n'est écrit ici : ils sont dans les « Secrets » du dépôt
+# (Settings > Secrets and variables > Actions). Voir docs/deploiement-github.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      methode:
+        description: "Méthode d'envoi"
+        type: choice
+        options: [ssh, ftp]
+        default: ssh
+      migrer:
+        description: "Lancer les migrations (SSH seulement ; sauvegardez la base avant)"
+        type: boolean
+        default: true
+      seeder:
+        description: "Relancer le seeder (rôles, devises, réglages absents ; SSH seulement)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: deploiement-lws
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    name: Envoyer sur LWS (${{ inputs.methode }})
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier que les tests de ce commit sont verts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            resume=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.name | startswith("Tests"))] | {n: length, fin: ([.[] | select(.status == "completed")] | length), ok: ([.[] | select(.conclusion == "success")] | length)}')
+            echo "$resume"
+            n=$(echo "$resume" | jq .n); fin=$(echo "$resume" | jq .fin); ok=$(echo "$resume" | jq .ok)
+            if [ "$n" -ge 2 ] && [ "$fin" -eq "$n" ]; then
+              [ "$ok" -eq "$n" ] && exit 0
+              echo "::error::Les tests de ce commit ne sont pas tous verts : envoi annulé."; exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::Les tests de ce commit ne sont pas terminés : envoi annulé."; exit 1
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, pdo_mysql
+          coverage: none
+
+      - name: Installer les dépendances de production
+        run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+
+      # ---------- SSH ----------
+      - name: Préparer la connexion SSH
+        if: inputs.methode == 'ssh'
+        env:
+          CLE: ${{ secrets.LWS_SSH_CLE_PRIVEE }}
+          CONNUS: ${{ secrets.LWS_SSH_HOTES_CONNUS }}
+        run: |
+          set -euo pipefail
+          [ -n "$CLE" ] && [ -n "$CONNUS" ] || { echo "::error::Secrets LWS_SSH_CLE_PRIVEE et LWS_SSH_HOTES_CONNUS requis."; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/lws && chmod 600 ~/.ssh/lws
+          printf '%s\n' "$CONNUS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Envoyer les fichiers (rsync, SSH)
+        if: inputs.methode == 'ssh'
+        env:
+          HOTE: ${{ secrets.LWS_SSH_HOTE }}
+          UTILISATEUR: ${{ secrets.LWS_SSH_UTILISATEUR }}
+          PORT: ${{ secrets.LWS_SSH_PORT }}
+          CHEMIN: ${{ secrets.LWS_CHEMIN }}
+        run: |
+          set -euo pipefail
+          PORT="${PORT:-22}"
+          ssh -i ~/.ssh/lws -p "$PORT" -o StrictHostKeyChecking=yes "$UTILISATEUR@$HOTE" 'command -v rsync >/dev/null' \
+            || { echo "::error::rsync est absent du serveur : passer à un envoi par tar (voir docs/deploiement-github.md)."; exit 1; }
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/lws -p $PORT -o StrictHostKeyChecking=yes" \
+            --exclude='.git/' --exclude='.github/' --exclude='.env' --exclude='.env.*' \
+            --exclude='tests/' --exclude='docs/' --exclude='node_modules/' \
+            --exclude='storage/' --exclude='bootstrap/cache/*.php' \
+            --exclude='database/*.sqlite' --exclude='public/storage' --exclude='public/hot' \
+            ./ "$UTILISATEUR@$HOTE:$CHEMIN/"
+
+      - name: Migrations et caches (SSH)
+        if: inputs.methode == 'ssh'
+        env:
+          HOTE: ${{ secrets.LWS_SSH_HOTE }}
+          UTILISATEUR: ${{ secrets.LWS_SSH_UTILISATEUR }}
+          PORT: ${{ secrets.LWS_SSH_PORT }}
+          CHEMIN: ${{ secrets.LWS_CHEMIN }}
+          PHP: ${{ secrets.LWS_PHP }}
+          MIGRER: ${{ inputs.migrer }}
+          SEEDER: ${{ inputs.seeder }}
+        run: |
+          set -euo pipefail
+          PORT="${PORT:-22}"; PHP="${PHP:-php}"
+          ssh -i ~/.ssh/lws -p "$PORT" -o StrictHostKeyChecking=yes "$UTILISATEUR@$HOTE" \
+            "CHEMIN='$CHEMIN' PHP='$PHP' MIGRER='$MIGRER' SEEDER='$SEEDER' bash -s" <<'DISTANT'
+          set -euo pipefail
+          cd "$CHEMIN"
+          [ -f .env ] || { echo "Aucun .env sur le serveur : faire d'abord la première installation (docs/deploiement-lws.md)."; exit 1; }
+          "$PHP" artisan down --retry=60 || true
+          trap '"$PHP" artisan up' EXIT
+          [ "$MIGRER" = "true" ] && "$PHP" artisan migrate --force
+          [ "$SEEDER" = "true" ] && "$PHP" artisan db:seed --force
+          "$PHP" artisan config:cache
+          "$PHP" artisan route:cache
+          "$PHP" artisan view:cache
+          "$PHP" artisan storage:link || true
+          echo "Déploiement terminé."
+          DISTANT
+
+      # ---------- FTP (sans SSH) ----------
+      - name: Envoyer les fichiers (FTPS)
+        if: inputs.methode == 'ftp'
+        env:
+          HOTE: ${{ secrets.LWS_FTP_HOTE }}
+          UTILISATEUR: ${{ secrets.LWS_FTP_UTILISATEUR }}
+          MOT_DE_PASSE: ${{ secrets.LWS_FTP_MOT_DE_PASSE }}
+          CHEMIN: ${{ secrets.LWS_FTP_CHEMIN }}
+        run: |
+          set -euo pipefail
+          [ -n "$HOTE" ] && [ -n "$UTILISATEUR" ] && [ -n "$MOT_DE_PASSE" ] && [ -n "$CHEMIN" ] || { echo "::error::Secrets LWS_FTP_* requis."; exit 1; }
+          sudo apt-get install -y -qq lftp
+          lftp -u "$UTILISATEUR","$MOT_DE_PASSE" "$HOTE" <<LFTP
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate yes
+          set net:max-retries 3
+          mirror -R --only-newer --parallel=4 --verbose \
+            --exclude-glob .git/ --exclude-glob .github/ --exclude-glob tests/ --exclude-glob docs/ \
+            --exclude-glob node_modules/ --exclude-glob .env --exclude-glob '.env.*' \
+            --exclude-glob storage/ --exclude-glob 'bootstrap/cache/*.php' \
+            --exclude-glob 'database/*.sqlite' --exclude-glob public/storage --exclude-glob public/hot \
+            ./ "$CHEMIN"
+          quit
+          LFTP
+          echo "Fichiers envoyés. Les migrations ne se lancent pas par FTP : voir docs/deploiement-github.md."
