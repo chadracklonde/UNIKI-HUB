@@ -16,6 +16,17 @@ class PageAccueilTest extends TestCase
             ->assertSee('Uniki Hub')
             ->assertSee(route('etudiant.connexion'), false)
             ->assertSee(url('/admin'), false)
+            ->assertSee('images/campus-universite-de-kindu.webp', false)
+            ->assertSee('css/accueil.css', false)
+            ->assertSee('Comment accéder à votre espace')
             ->assertDontSee('Laravel');
+    }
+
+    public function test_les_fichiers_de_la_page_d_accueil_existent_et_restent_legers(): void
+    {
+        $this->assertFileExists(public_path('images/campus-universite-de-kindu.webp'));
+        $this->assertLessThan(300 * 1024, filesize(public_path('images/campus-universite-de-kindu.webp')));
+        $this->assertFileExists(public_path('css/accueil.css'));
+        $this->assertStringNotContainsString('<script', $this->get('/')->getContent());
     }
 }

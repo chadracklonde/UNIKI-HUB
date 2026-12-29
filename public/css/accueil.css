@@ -1,0 +1,66 @@
+/* Page d'accueil Uniki Hub : feuille de style légère, sans JavaScript ni police externe.
+   Couleurs de l'Université de Kindu : bleu #0D1C9E, jaune #FFE600. Mobile d'abord. */
+:root { --bleu: #0D1C9E; --bleu-fonce: #080f58; --jaune: #FFE600; --texte: #1f2937; --gris: #4b5563; --trait: #d1d5db; --fond: #f3f4f8; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--texte); background: var(--fond); }
+a { color: var(--bleu); }
+a:focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; box-shadow: 0 0 0 5px var(--jaune); }
+.saut { position: absolute; left: -999px; top: 0; background: var(--jaune); color: #000; padding: .5rem 1rem; z-index: 10; }
+.saut:focus { left: 0; }
+.conteneur { max-width: 70rem; margin: 0 auto; padding: 0 1.5rem; }
+
+.haut { background: var(--bleu); border-bottom: 4px solid var(--jaune); color: #fff; }
+.haut .conteneur { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .75rem; padding-bottom: .75rem; }
+.marque { display: flex; align-items: center; gap: .75rem; font-weight: 700; line-height: 1.2; font-size: 1.1rem; }
+.marque img { display: block; border-radius: 6px; background: #fff; }
+.marque small { display: block; font-weight: 400; font-size: .8rem; opacity: .92; }
+.haut nav { display: flex; gap: 1.25rem; font-size: .95rem; }
+.haut nav a { color: #fff; text-decoration: none; font-weight: 600; padding: .6rem 0; }
+.haut nav a:hover { text-decoration: underline; }
+
+.vedette { position: relative; overflow: hidden; background: var(--bleu-fonce); min-height: 34rem; display: flex; align-items: center; }
+.vedette > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; }
+.vedette .voile { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,15,88,.92) 0%, rgba(8,15,88,.78) 42%, rgba(8,15,88,.15) 100%); }
+.vedette .conteneur { position: relative; width: 100%; padding-top: 4.5rem; padding-bottom: 4.5rem; }
+.vedette .texte { max-width: 38rem; color: #fff; }
+.etiquette { display: inline-block; margin: 0 0 1rem; background: var(--jaune); color: var(--bleu-fonce); font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; padding: .35rem .75rem; border-radius: 4px; }
+.vedette h1 { margin: 0; font-size: clamp(2.75rem, 8vw, 4.75rem); line-height: 1.02; font-weight: 800; letter-spacing: -.02em; }
+.vedette .accroche { margin: 1.1rem 0 0; font-size: clamp(1.1rem, 2.4vw, 1.4rem); line-height: 1.45; max-width: 34em; }
+.actions { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
+.bouton { display: inline-flex; align-items: center; min-height: 52px; padding: 0 1.75rem; font-weight: 700; font-size: 1.05rem; border-radius: 8px; text-decoration: none; }
+.bouton.jaune { background: var(--jaune); color: var(--bleu-fonce); }
+.bouton.jaune:hover { background: #fff1a6; }
+.bouton.contour { border: 2px solid #fff; color: #fff; }
+.bouton.contour:hover { background: rgba(255,255,255,.16); }
+
+.section { padding-top: 4.5rem; padding-bottom: 1.5rem; }
+.section.suite { padding-top: 3rem; padding-bottom: 4.5rem; }
+.surtitre { margin: 0 0 .5rem; color: var(--bleu); font-weight: 700; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; }
+h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; color: var(--bleu-fonce); max-width: 22em; }
+.intro { margin: 1rem 0 0; max-width: 42em; color: var(--gris); font-size: 1.1rem; }
+.cartes { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 2.5rem; }
+.carte { flex: 1 1 28rem; background: #fff; border: 1px solid var(--trait); border-left: 6px solid var(--jaune); border-radius: 10px; padding: 1.5rem; }
+.carte svg { display: block; }
+.carte h3 { margin: .75rem 0 .5rem; font-size: 1.3rem; color: var(--bleu-fonce); }
+.carte p { margin: 0; color: var(--gris); }
+
+.etapes { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 2rem; }
+.etape { flex: 1 1 18rem; }
+.etape .num { width: 44px; height: 44px; border-radius: 50%; background: var(--bleu); color: #fff; font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -4px 0 var(--jaune); }
+.etape h3 { margin: .9rem 0 .4rem; font-size: 1.25rem; color: var(--bleu-fonce); }
+.etape p { margin: 0; color: var(--gris); }
+
+.confiance { background: var(--bleu); color: #fff; border-top: 4px solid var(--jaune); }
+.confiance .conteneur { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+.confiance h2 { color: #fff; margin-bottom: 1.75rem; }
+.points { display: flex; flex-wrap: wrap; gap: 1.75rem; }
+.point { flex: 1 1 17rem; }
+.point h3 { margin: 0 0 .4rem; font-size: 1.1rem; color: var(--jaune); }
+.point p { margin: 0; color: #e5e7ff; }
+
+.pied { background: var(--bleu-fonce); color: #c7cbf5; font-size: .9rem; }
+.pied .conteneur { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
+
+@media (max-width: 40rem) { .haut nav a.admin { display: none; } .vedette { min-height: 30rem; } .vedette .voile { background: rgba(8,15,88,.84); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
