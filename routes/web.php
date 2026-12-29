@@ -8,9 +8,8 @@ use App\Http\Controllers\Etudiant\MotDePasseOublieController;
 use App\Http\Controllers\Etudiant\RecuOfficielController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Page d'accueil : deux entrées, l'espace étudiant et l'administration.
+Route::view('/', 'accueil')->name('accueil');
 
 // Fichier d'un reçu : connexion obligatoire, puis contrôle d'accès dans le contrôleur.
 Route::get('/recus/{recu}/fichier', \App\Http\Controllers\RecuFichierController::class)->middleware('auth')->name('recus.fichier');
