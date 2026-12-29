@@ -60,7 +60,8 @@ h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; color
 .point p { margin: 0; color: #e5e7ff; }
 
 .pied { background: var(--bleu-fonce); color: #c7cbf5; font-size: .9rem; }
+.pied a { color: #fff; }
 .pied .conteneur { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
 
-@media (max-width: 40rem) { .haut nav a.admin { display: none; } .vedette { min-height: 30rem; } .vedette .voile { background: rgba(8,15,88,.84); } }
+@media (max-width: 40rem) { .haut nav a.admin { display: none; } .haut nav { gap: 1rem; } .vedette { min-height: 30rem; } .vedette .voile { background: rgba(8,15,88,.84); } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

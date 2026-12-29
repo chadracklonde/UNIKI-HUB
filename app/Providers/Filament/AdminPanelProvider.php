@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\TableauDeBordPage;
 use App\Support\AvatarLocal;
+use Filament\Actions\Action;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -12,12 +13,14 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -38,6 +41,18 @@ class AdminPanelProvider extends PanelProvider
             // Si les fichiers ne se chargent pas, Filament retombe sur la police système (system-ui).
             ->font('Plus Jakarta Sans', url: asset('fonts/plus-jakarta-sans/plus-jakarta-sans.css'), provider: LocalFontProvider::class)
             ->defaultAvatarProvider(AvatarLocal::class)
+            // Retour à l'accueil de la plateforme et au site principal de l'Université (menu du compte et page de connexion).
+            ->userMenuItems([
+                Action::make('accueil_plateforme')->label('Accueil de la plateforme')->url(fn (): string => route('accueil')),
+                Action::make('site_universite')->label("Site de l'Université")->url(fn (): string => config('uniki.site_universite'), shouldOpenInNewTab: true),
+            ])
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => Blade::render(<<<'BLADE'
+                <p class="fi-liens-retour" style="text-align:center;font-size:.875rem;margin-top:1rem">
+                    <a href="{{ route('accueil') }}" style="color:#0D1C9E;text-decoration:underline">Accueil de la plateforme</a>
+                    ·
+                    <a href="{{ config('uniki.site_universite') }}" rel="noopener noreferrer" style="color:#0D1C9E;text-decoration:underline">Site de l'Université</a>
+                </p>
+                BLADE))
             ->colors([
                 'primary' => [
                     50 => '#eef0ff', 100 => '#dfe3ff', 200 => '#c4caff', 300 => '#9ea6ff', 400 => '#7078f5',

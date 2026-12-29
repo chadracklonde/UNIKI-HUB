@@ -185,7 +185,9 @@ class M4ConsultationTest extends TestCase
             $html = $this->get(route($route))->assertOk()->getContent();
             $this->assertStringNotContainsString('<script', $html);
             $this->assertStringNotContainsString('livewire', strtolower($html));
-            $this->assertDoesNotMatchRegularExpression('#(src|href)="https?://(?!'.preg_quote(parse_url(url('/'), PHP_URL_HOST), '#').')#', $html); // aucune ressource externe
+            // Aucune ressource externe. Seul le lien de navigation vers le site de l'Université est admis (ce n'est pas une ressource chargée).
+            $sansLienSite = str_replace('<a href="'.config('uniki.site_universite').'"', '<a href="#"', $html);
+            $this->assertDoesNotMatchRegularExpression('#(src|href)="https?://(?!'.preg_quote(parse_url(url('/'), PHP_URL_HOST), '#').')#', $sansLienSite);
             $this->assertLessThan(20000, strlen($html), "$route : page trop lourde");
         }
         $this->assertLessThan(8000, filesize(public_path('css/etudiant.css')));
